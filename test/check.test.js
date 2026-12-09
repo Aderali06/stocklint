@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { checkBatch } from "../src/core/check.js";
+import { encodePng } from "../src/core/png-encode.js";
+import { jpegFixture } from "./helpers.js";
+
+function batch(files) {
+  const dir = mkdtempSync(join(tmpdir(), "stocklint-"));
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+  return dir;
+}
+const ruleIds = (result) => result.findings.map((f) => f.ruleId);
+
+test("valid Adobe SVG batch passes", () => {
+  const dir = batch({
+    "sun.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="5000"><circle cx="2500" cy="2500" r="1000" fill="#f5a623"/></svg>',
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\nsun.svg,Flat sun icon,"sun,icon,flat",8,\n',
+  });
+  const result = checkBatch({ dir, platform: "adobe-stock" });
+  assert.equal(result.ok, true);
+  assert.equal(result.findings.length, 0);
+});
+
+test("Adobe metadata and file rules fire", () => {
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100, gps: true }),
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\na.jpg,'
+      + `${"x".repeat(80)},"sun,sun,,icon",8,\n`
+      + 'ghost.jpg,Ghost title,"ghost,missing",8,\n',
+  });
+  const result = checkBatch({ dir, platform: "adobe-stock" });
+  const ids = ruleIds(result);
+  for (const id of ["title-too-long", "keywords-duplicate", "keywords-empty-entry", "file-missing", "image-megapixels", "exif-gps"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+  assert.equal(result.ok, false);
+});
+
+test("wrong headers and missing CSV are errors", () => {
+  const dir = batch({ "a.jpg": jpegFixture({}), "metadata.csv": "Name,Title\na.jpg,Sun\n" });
+  assert.ok(ruleIds(checkBatch({ dir, platform: "adobe-stock" })).includes("csv-headers"));
+  const bare = batch({ "a.jpg": jpegFixture({}) });
+  assert.ok(ruleIds(checkBatch({ dir: bare, platform: "adobe-stock" })).includes("csv-missing"));
+});
+
+test("Shutterstock keyword minimum and category requirement", () => {
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Description,Keywords,Categories\na.jpg,A factual sentence about a sunny field today,"sun,field",\n',
+  });
+  const ids = ruleIds(checkBatch({ dir, platform: "shutterstock" }));
+  assert.ok(ids.includes("keywords-too-few"));
+  assert.ok(ids.includes("category-empty"));
+});
+
+test("Vecteezy matches filenames without extension", () => {
+  const dir = batch({
+    "flat-icons.svg": '<svg width="1000" height="1000"><rect width="1000" height="1000" fill="#000"/></svg>',
+    "metadata.csv": 'Filename,Title,Description,Keywords\nflat-icons,Flat Icons Set,,"icons,flat,set,vector,design"\n',
+  });
+  const result = checkBatch({ dir, platform: "vecteezy" });
+  assert.ok(!ruleIds(result).includes("file-missing"));
+});
+
+test("MiriCanvas PNG alpha margin and minimum side", () => {
+  const png = encodePng(800, 800, (x, y) => (x >= 50 && x < 750 && y >= 50 && y < 750 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
+  const dir = batch({
+    "icon.png": png,
+    "metadata.csv": 'fileName,uniqueId,elementName,keywords,tier,contentType\nicon,u1,Sun icon,"sun,icon",free,icon\n',
+  });
+  const ids = ruleIds(checkBatch({ dir, platform: "miricanvas" }));
+  assert.ok(ids.includes("png-alpha-margin"));
+  assert.ok(!ids.includes("image-too-small"));
+});
+
+test("exact duplicates are errors and extra files are warnings", () => {
+  const png = encodePng(50, 50, () => [255, 0, 0, 255]);
+  const dir = batch({
+    "a.png": png, "b.png": png,
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\na.png,Red square,"red,square",8,\n',
+  });
+  const result = checkBatch({ dir, platform: "adobe-stock" });
+  assert.ok(ruleIds(result).includes("duplicate-file"));
+  assert.ok(result.findings.some((f) => f.ruleId === "file-extra" && f.severity === "warning"));
+});
+
+test("unsupported extension is an error", () => {
+  const dir = batch({
+    "notes.txt": "hello",
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\nnotes.txt,Notes file,"notes,text",8,\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir, platform: "adobe-stock" })).includes("file-extension"));
+});

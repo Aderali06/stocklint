@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { imageSize, jpegHasExifGps, svgSize } from "../src/core/image.js";
+import { pngAlphaMargin } from "../src/core/png-alpha.js";
+import { encodePng } from "../src/core/png-encode.js";
+import { jpegFixture } from "./helpers.js";
+
+test("PNG dimensions and alpha margin", () => {
+  const png = encodePng(100, 80, (x, y) => (x >= 10 && x < 90 && y >= 5 && y < 75 ? [255, 0, 0, 255] : [0, 0, 0, 0]));
+  assert.deepEqual(imageSize(png, ".png"), { format: "png", width: 100, height: 80 });
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.deepEqual(margin.margin, { left: 10, top: 5, right: 10, bottom: 5 });
+});
+
+test("fully transparent PNG is reported empty", () => {
+  const png = encodePng(10, 10, () => [0, 0, 0, 0]);
+  assert.equal(pngAlphaMargin(png).empty, true);
+});
+
+test("GIF dimensions", () => {
+  const buf = Buffer.alloc(10);
+  buf.write("GIF89a", 0, "ascii");
+  buf.writeUInt16LE(320, 6); buf.writeUInt16LE(240, 8);
+  assert.deepEqual(imageSize(buf, ".gif"), { format: "gif", width: 320, height: 240 });
+});
+
+test("WebP VP8X dimensions", () => {
+  const buf = Buffer.alloc(30);
+  buf.write("RIFF", 0, "ascii"); buf.write("WEBP", 8, "ascii"); buf.write("VP8X", 12, "ascii");
+  buf[24] = 0xff; buf[25] = 0x03; buf[26] = 0x00; // width-1 = 1023
+  buf[27] = 0xff; buf[28] = 0x01; buf[29] = 0x00; // height-1 = 511
+  assert.deepEqual(imageSize(buf, ".webp"), { format: "webp", width: 1024, height: 512 });
+});
+
+test("JPEG dimensions from SOF0", () => {
+  const buf = jpegFixture({ width: 2400, height: 1800 });
+  assert.deepEqual(imageSize(buf, ".jpg"), { format: "jpeg", width: 2400, height: 1800 });
+  assert.equal(jpegHasExifGps(buf), null);
+});
+
+test("JPEG EXIF GPS pointer detection", () => {
+  assert.equal(jpegHasExifGps(jpegFixture({ gps: true })), true);
+  assert.equal(jpegHasExifGps(jpegFixture({ gps: false })), false);
+});
+
+test("SVG size from attributes and viewBox", () => {
+  assert.deepEqual(svgSize('<svg width="5000" height="5000"></svg>'), { format: "svg", width: 5000, height: 5000 });
+  assert.deepEqual(svgSize('<svg viewBox="0 0 800 600"></svg>'), { format: "svg", width: 800, height: 600 });
+  assert.equal(svgSize("<html></html>"), null);
+});
