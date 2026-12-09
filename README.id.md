@@ -12,20 +12,7 @@ English: [README.md](README.md)
 
 ## Instalasi
 
-Jalankan tanpa instalasi:
-
-```sh
-npx stocklint check ./batch --platform adobe-stock
-```
-
-Atau instal global:
-
-```sh
-npm install -g stocklint
-stocklint --help
-```
-
-Dari source:
+Package npm belum diterbitkan. Jalankan dari source:
 
 ```sh
 git clone https://github.com/Aderali06/stocklint.git
