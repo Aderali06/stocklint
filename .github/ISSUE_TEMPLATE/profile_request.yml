@@ -1,0 +1,24 @@
+name: Platform profile or rule request
+description: A platform limit changed, a profile is wrong, or a new check is needed
+labels: [profile, enhancement]
+body:
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: Adobe Stock, Shutterstock, Vecteezy, MiriCanvas, or a new platform
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should StockLint check or change?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Link to the official or reputable page that states the limit, and the date you checked it. Limits without a source are left unset.
+    validations:
+      required: true
