@@ -1,0 +1,424 @@
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, extname, join } from "node:path";
+import { csvToObjects, parseCsv } from "./csv.js";
+import { imageSize, jpegHasExifGps } from "./image.js";
+import { pngAlphaMargin } from "./png-alpha.js";
+import { loadProfile } from "./profiles.js";
+
+const VIDEO_EXTS = new Set([".mov", ".mp4", ".mpg", ".mpeg", ".avi", ".webm"]);
+const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+
+export function checkBatch({ dir, platform, csvPath = null, recursive = false }) {
+  const profile = typeof platform === "string" ? loadProfile(platform) : platform;
+  if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) {
+    throw new Error(`Folder not found: ${dir}`);
+  }
+  const findings = [];
+  const add = (ruleId, severity, file, message, measured = null, fix = null) => {
+    findings.push({ ruleId, severity, file, message, measured, fix });
+  };
+
+  const assets = listAssets(dir, recursive);
+  const assetByKey = new Map();
+  for (const asset of assets) {
+    assetByKey.set(asset.name.toLowerCase(), asset);
+    assetByKey.set(stripExt(asset.name).toLowerCase(), asset);
+  }
+
+  const resolvedCsv = resolveCsv(dir, csvPath);
+  let records = [];
+  if (!resolvedCsv) {
+    add("csv-missing", "error", csvPath || dir,
+      csvPath ? `Metadata CSV not found: ${csvPath}` : "No metadata CSV found in the folder. Pass --csv <file>.",
+      null, "Add a metadata CSV or pass --csv with its path.");
+  } else {
+    records = checkCsv(resolvedCsv, profile, assetByKey, add);
+  }
+
+  const referenced = new Set();
+  for (const record of records) {
+    const name = record[profile.csv.filenameField] || "";
+    const asset = assetByKey.get(name.toLowerCase()) || assetByKey.get(stripExt(name).toLowerCase());
+    if (asset) referenced.add(asset.path);
+  }
+  for (const asset of assets) {
+    if (records.length && !referenced.has(asset.path)) {
+      add("file-extra", "warning", asset.name,
+        "File has no row in the metadata CSV.", null,
+        "Add a CSV row for this file or remove it from the batch folder.");
+    }
+  }
+
+  checkFiles(assets, profile, add);
+
+  const summary = { errors: 0, warnings: 0, infos: 0 };
+  for (const f of findings) {
+    if (f.severity === "error") summary.errors += 1;
+    else if (f.severity === "warning") summary.warnings += 1;
+    else summary.infos += 1;
+  }
+  return {
+    platform: profile.id,
+    platformName: profile.name,
+    dir,
+    csv: resolvedCsv,
+    filesChecked: assets.length,
+    rowsChecked: records.length,
+    findings,
+    summary,
+    ok: summary.errors === 0,
+  };
+}
+
+function listAssets(dir, recursive) {
+  const out = [];
+  const walk = (current, prefix) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const full = join(current, entry.name);
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) { if (recursive) walk(full, rel); continue; }
+      if (!entry.isFile()) continue;
+      if (extname(entry.name).toLowerCase() === ".csv") continue;
+      out.push({ name: entry.name, rel, path: full, size: statSync(full).size, ext: extname(entry.name).toLowerCase() });
+    }
+  };
+  walk(dir, "");
+  return out.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+function resolveCsv(dir, csvPath) {
+  if (csvPath) {
+    const candidate = existsSync(csvPath) ? csvPath : join(dir, csvPath);
+    return existsSync(candidate) ? candidate : null;
+  }
+  const preferred = join(dir, "metadata.csv");
+  if (existsSync(preferred)) return preferred;
+  const csvs = readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".csv"));
+  return csvs.length === 1 ? join(dir, csvs[0]) : null;
+}
+
+function checkCsv(csvFile, profile, assetByKey, add) {
+  const raw = readFileSync(csvFile);
+  if (profile.csv.maxBytes && raw.length > profile.csv.maxBytes) {
+    add("csv-too-large", "error", basename(csvFile),
+      `CSV is ${raw.length} bytes; the limit is ${profile.csv.maxBytes} bytes.`,
+      raw.length, "Split the CSV into smaller files.");
+  }
+  let rows;
+  try {
+    rows = parseCsv(raw.toString("utf8"));
+  } catch (err) {
+    add("csv-unreadable", "error", basename(csvFile), `CSV could not be parsed: ${err.message}`, null,
+      "Fix quoting in the CSV and save it as UTF-8.");
+    return [];
+  }
+  const { headers, records } = csvToObjects(rows);
+  const expected = profile.csv.headers;
+  const optional = profile.csv.optionalHeaders || [];
+  const headersOk = expected.every((h, i) => headers[i] === h)
+    && headers.slice(expected.length).every((h, i) => optional[i] === h);
+  if (!headersOk) {
+    add("csv-headers", "error", basename(csvFile),
+      `CSV headers are "${headers.join(",")}"; expected "${expected.join(",")}"${optional.length ? ` with optional trailing ${optional.join(",")}` : ""}.`,
+      headers.join(","), "Rename the header row to match the platform template exactly.");
+  }
+  if (profile.csv.maxRows && records.length > profile.csv.maxRows) {
+    add("csv-too-many-rows", "error", basename(csvFile),
+      `CSV has ${records.length} data rows; the limit is ${profile.csv.maxRows}.`,
+      records.length, "Split the CSV into smaller files.");
+  }
+
+  const seen = new Map();
+  for (const record of records) {
+    const name = record[profile.csv.filenameField] || "";
+    const label = name || `line ${record.__line}`;
+    if (!name) {
+      add("file-missing", "error", label, "CSV row has an empty filename.", null, "Fill in the filename for this row.");
+      continue;
+    }
+    const key = name.toLowerCase();
+    if (seen.has(key)) {
+      add("csv-duplicate-row", "error", name,
+        `Filename appears again on line ${record.__line} (first on line ${seen.get(key)}).`,
+        record.__line, "Keep one CSV row per file.");
+    } else seen.set(key, record.__line);
+
+    const asset = assetByKey.get(key) || assetByKey.get(stripExt(name).toLowerCase());
+    if (!asset) {
+      add("file-missing", "error", name, "CSV row names a file that is not in the folder.", null,
+        "Check the filename spelling and extension, or add the file to the folder.");
+    }
+    if (profile.metadata.filenameMaxChars && [...name].length > profile.metadata.filenameMaxChars) {
+      add("filename-too-long", "error", name,
+        `Filename is ${[...name].length} characters; the limit is ${profile.metadata.filenameMaxChars}.`,
+        [...name].length, "Rename the file and its CSV row to a shorter name.");
+    }
+    if (name.includes(" ")) {
+      add("filename-spaces", "warning", name, "Filename contains spaces.", name,
+        "Rename with hyphens or underscores and update the CSV row.");
+    }
+    checkTitle(record, profile, label, add);
+    checkKeywords(record, profile, label, add);
+    if (profile.metadata.categoryRequired && profile.csv.categoryField) {
+      const category = record[profile.csv.categoryField] || "";
+      if (!category) {
+        add("category-empty", "error", label,
+          `${profile.csv.categoryField} is empty but required on ${profile.name}.`, null,
+          `Fill in ${profile.csv.categoryField} for this row.`);
+      }
+    }
+  }
+  return records;
+}
+
+function checkTitle(record, profile, label, add) {
+  const title = (record[profile.csv.titleField] || "").trim();
+  if (!title) {
+    add("title-empty", "error", label, `${profile.csv.titleField} is empty.`, null,
+      "Write a short factual title or description.");
+    return;
+  }
+  const chars = [...title].length;
+  if (profile.metadata.titleMaxChars && chars > profile.metadata.titleMaxChars) {
+    add("title-too-long", "error", label,
+      `${profile.csv.titleField} is ${chars} characters; the limit is ${profile.metadata.titleMaxChars}.`,
+      chars, "Shorten the title. StockLint never truncates text for you.");
+  } else if (profile.metadata.titleWarnChars && chars > profile.metadata.titleWarnChars) {
+    add("title-too-long", "warning", label,
+      `${profile.csv.titleField} is ${chars} characters; platform sources disagree above ${profile.metadata.titleWarnChars}.`,
+      chars, "Consider shortening to the safer limit.");
+  }
+  if (profile.metadata.titleMinWords) {
+    const words = title.split(/\s+/).filter(Boolean).length;
+    if (words < profile.metadata.titleMinWords) {
+      add("title-too-short", "warning", label,
+        `${profile.csv.titleField} has ${words} word(s); guidance is at least ${profile.metadata.titleMinWords}.`,
+        words, "Write a fuller factual sentence.");
+    }
+  }
+}
+
+function checkKeywords(record, profile, label, add) {
+  const raw = record[profile.csv.keywordsField] || "";
+  const parts = raw.split(",");
+  const keywords = parts.map((k) => k.trim()).filter(Boolean);
+  if (!keywords.length) {
+    add("keywords-empty", "error", label, "Keyword list is empty.", 0, "Add relevant keywords, most important first.");
+    return;
+  }
+  if (parts.some((p) => p.trim() === "")) {
+    add("keywords-empty-entry", "warning", label, "Keyword list contains an empty entry.", raw,
+      "Remove double commas or trailing commas.");
+  }
+  const seen = new Set(); const dupes = [];
+  for (const kw of keywords) {
+    const key = kw.toLowerCase();
+    if (seen.has(key)) dupes.push(kw); else seen.add(key);
+  }
+  if (dupes.length) {
+    add("keywords-duplicate", "warning", label,
+      `Duplicate keywords: ${[...new Set(dupes)].join(", ")}.`, dupes.length,
+      "Keep each keyword once.");
+  }
+  if (profile.metadata.keywordsMin && keywords.length < profile.metadata.keywordsMin) {
+    add("keywords-too-few", "error", label,
+      `${keywords.length} keywords; the minimum is ${profile.metadata.keywordsMin}.`,
+      keywords.length, "Add more relevant keywords.");
+  }
+  if (profile.metadata.keywordsMax && keywords.length > profile.metadata.keywordsMax) {
+    add("keywords-too-many", "error", label,
+      `${keywords.length} keywords; the maximum is ${profile.metadata.keywordsMax}.`,
+      keywords.length, "Remove the least relevant keywords.");
+  } else if (profile.metadata.keywordsWarnAt && keywords.length >= profile.metadata.keywordsWarnAt) {
+    add("keywords-near-limit", "warning", label,
+      `${keywords.length} keywords; platform sources disagree at this count.`,
+      keywords.length, "Check the current platform guidance before submitting.");
+  }
+}
+
+function checkFiles(assets, profile, add) {
+  const hashes = new Map();
+  let ffprobeWarned = false;
+  for (const asset of assets) {
+    if (!profile.files.extensions.includes(asset.ext)) {
+      add("file-extension", "error", asset.name,
+        `Extension ${asset.ext || "(none)"} is not in the ${profile.name} profile (${profile.files.extensions.join(", ")}).`,
+        asset.ext, "Convert the file to an accepted format or remove it from the batch.");
+      continue;
+    }
+    const cap = profile.files.maxBytesByExtension?.[asset.ext] ?? profile.files.maxBytes;
+    if (cap && asset.size > cap) {
+      add("file-too-large", "error", asset.name,
+        `File is ${asset.size} bytes; the cap is ${cap} bytes.`, asset.size,
+        "Re-export at a smaller size or lower quality setting.");
+    }
+    const buf = readFileSync(asset.path);
+    const hash = createHash("sha256").update(buf).digest("hex");
+    if (hashes.has(hash)) {
+      add("duplicate-file", "error", asset.name,
+        `Byte-identical to ${hashes.get(hash)} (same SHA-256).`, hash.slice(0, 12),
+        "Remove the duplicate or replace it with a genuinely different asset.");
+    } else hashes.set(hash, asset.name);
+
+    if (IMAGE_EXTS.has(asset.ext)) checkImage(asset, buf, profile, add);
+    if (asset.ext === ".jpg" || asset.ext === ".jpeg") {
+      if (jpegHasExifGps(buf) === true) {
+        add("exif-gps", "warning", asset.name,
+          "JPEG EXIF contains a GPS location pointer.", null,
+          "Strip location metadata before upload.");
+      }
+    }
+    if (VIDEO_EXTS.has(asset.ext)) {
+      const result = checkVideo(asset, add);
+      if (result === "ffprobe-missing" && !ffprobeWarned) {
+        ffprobeWarned = true;
+        add("ffprobe-missing", "warning", asset.name,
+          "ffprobe is not available, so video checks were skipped.", null,
+          "Install ffmpeg to enable video metadata checks.");
+      }
+    }
+  }
+}
+
+function checkImage(asset, buf, profile, add) {
+  const size = imageSize(buf, asset.ext);
+  if (!size) {
+    add("image-unreadable", "warning", asset.name,
+      "Image dimensions could not be read from the file header.", null,
+      "Open the file to confirm it is not corrupt.");
+    return;
+  }
+  const perExt = profile.files.byExtension?.[asset.ext] || {};
+  const image = profile.files.image || {};
+  const shortest = Math.min(size.width, size.height);
+  const longest = Math.max(size.width, size.height);
+  const megapixels = (size.width * size.height) / 1e6;
+
+  const mpExts = image.megapixelExtensions || [];
+  if (mpExts.includes(asset.ext)) {
+    if (image.minMegapixels && megapixels < image.minMegapixels) {
+      add("image-megapixels", "error", asset.name,
+        `${size.width}x${size.height} is ${megapixels.toFixed(2)} MP; the minimum is ${image.minMegapixels} MP.`,
+        Number(megapixels.toFixed(2)), "Export at a larger resolution. Do not upscale a small file just to pass.");
+    }
+    if (image.maxMegapixels && megapixels > image.maxMegapixels) {
+      add("image-megapixels", "error", asset.name,
+        `${size.width}x${size.height} is ${megapixels.toFixed(2)} MP; the maximum is ${image.maxMegapixels} MP.`,
+        Number(megapixels.toFixed(2)), "Export at a smaller resolution.");
+    }
+  }
+  if (asset.ext === ".svg" && profile.files.svg) {
+    const svg = profile.files.svg;
+    if (svg.minMegapixels && megapixels < svg.minMegapixels) {
+      add("image-megapixels", "error", asset.name,
+        `SVG artboard ${size.width}x${size.height} is ${megapixels.toFixed(2)} MP; the minimum is ${svg.minMegapixels} MP.`,
+        Number(megapixels.toFixed(2)), "Enlarge the artboard before export.");
+    }
+    if (svg.maxMegapixels && megapixels > svg.maxMegapixels) {
+      add("image-megapixels", "error", asset.name,
+        `SVG artboard ${size.width}x${size.height} is ${megapixels.toFixed(2)} MP; the maximum is ${svg.maxMegapixels} MP.`,
+        Number(megapixels.toFixed(2)), "Reduce the artboard before export.");
+    }
+    const text = buf.toString("utf8");
+    if (svg.warnEmbeddedRaster && /<image\b/i.test(text)) {
+      add("svg-embedded-raster", "warning", asset.name, "SVG embeds a raster <image> element.", null,
+        "Replace embedded rasters with vector paths.");
+    }
+    if (svg.warnText && /<text\b/i.test(text)) {
+      add("svg-text", "warning", asset.name, "SVG contains live <text> elements.", null,
+        "Convert text to outlines before upload.");
+    }
+    if (svg.warnFonts && /font-family|@font-face/i.test(text)) {
+      add("svg-font", "warning", asset.name, "SVG references fonts.", null,
+        "Convert text to outlines so no font is needed.");
+    }
+  }
+  const minShortest = perExt.minShortestSide ?? image.minShortestSide;
+  if (minShortest && shortest < minShortest) {
+    add("image-too-small", "error", asset.name,
+      `${size.width}x${size.height}; shortest side ${shortest}px is below the ${minShortest}px minimum.`,
+      shortest, "Export larger. Do not upscale a small file just to pass.");
+  }
+  const maxSide = perExt.maxSide ?? image.maxSide;
+  if (maxSide && longest > maxSide) {
+    add("image-too-big", "error", asset.name,
+      `${size.width}x${size.height}; longest side ${longest}px exceeds the ${maxSide}px maximum.`,
+      longest, "Export at a smaller size.");
+  }
+  if (perExt.expectSquare && size.width !== size.height) {
+    add("image-not-square", "warning", asset.name,
+      `${size.width}x${size.height} is not square.`, `${size.width}x${size.height}`,
+      "Crop or export square for this content type.");
+  }
+  if (asset.ext === ".png" && perExt.alphaMarginMax !== undefined) {
+    const margin = pngAlphaMargin(buf);
+    if (!margin.supported) {
+      add("png-alpha-skipped", "info", asset.name,
+        `Alpha margin check skipped: ${margin.reason}.`, null,
+        "Check transparent padding manually.");
+    } else if (margin.empty) {
+      add("png-empty", "error", asset.name, "PNG is fully transparent.", null,
+        "Replace it with the real asset.");
+    } else {
+      const worst = Math.max(margin.margin.left, margin.margin.top, margin.margin.right, margin.margin.bottom);
+      if (worst > perExt.alphaMarginMax) {
+        add("png-alpha-margin", "error", asset.name,
+          `Transparent margin left ${margin.margin.left}, top ${margin.margin.top}, right ${margin.margin.right}, bottom ${margin.margin.bottom}px; allowed maximum is ${perExt.alphaMarginMax}px.`,
+          worst, "Crop to the alpha bounding box with zero padding.");
+      }
+    }
+  }
+}
+
+function checkVideo(asset, add) {
+  let out;
+  try {
+    out = execFileSync("ffprobe", [
+      "-v", "error", "-show_streams", "-show_format", "-of", "json", asset.path,
+    ], { encoding: "utf8", timeout: 30000 });
+  } catch (err) {
+    if (err.code === "ENOENT") return "ffprobe-missing";
+    add("video-unreadable", "warning", asset.name,
+      "ffprobe could not read this video file.", null, "Open the file to confirm it is not corrupt.");
+    return "unreadable";
+  }
+  let probe;
+  try { probe = JSON.parse(out); } catch {
+    add("video-unreadable", "warning", asset.name, "ffprobe output could not be parsed.", null, null);
+    return "unreadable";
+  }
+  const streams = probe.streams || [];
+  const video = streams.find((s) => s.codec_type === "video");
+  const audio = streams.find((s) => s.codec_type === "audio");
+  if (!video) {
+    add("video-no-stream", "error", asset.name, "File has no video stream.", null,
+      "Re-export the clip with a video stream.");
+    return "no-stream";
+  }
+  const fps = parseFps(video.avg_frame_rate || video.r_frame_rate);
+  const duration = Number(probe.format?.duration || video.duration || 0);
+  const bitrate = Number(probe.format?.bit_rate || video.bit_rate || 0);
+  const measured = `${video.width}x${video.height}, ${video.codec_name}, ${fps ? `${fps.toFixed(2)} fps` : "fps unknown"}, ${duration ? `${duration.toFixed(2)}s` : "duration unknown"}, ${bitrate ? `${(bitrate / 1e6).toFixed(2)} Mbps` : "bitrate unknown"}, audio ${audio ? audio.codec_name : "none"}`;
+  add("video-metadata", "info", asset.name, `Video: ${measured}.`, measured, null);
+  if (bitrate && bitrate < 1_000_000) {
+    add("video-bitrate-low", "warning", asset.name,
+      `Video bitrate is ${(bitrate / 1e6).toFixed(2)} Mbps, below the 1 Mbps floor.`,
+      Number((bitrate / 1e6).toFixed(2)), "Re-export at a higher bitrate.");
+  }
+  return "ok";
+}
+
+function parseFps(value) {
+  if (!value) return null;
+  const [num, den] = String(value).split("/").map(Number);
+  if (!den) return num || null;
+  return num / den;
+}
+
+function stripExt(name) {
+  const ext = extname(name);
+  return ext ? name.slice(0, -ext.length) : name;
+}
