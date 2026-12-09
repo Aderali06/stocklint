@@ -1,0 +1,55 @@
+{
+  "author": "Ade Rali Herdianto",
+  "bin": {
+    "stocklint": "bin/stocklint.js",
+    "stocklint-mcp": "bin/stocklint-mcp.js"
+  },
+  "description": "Preflight checker for microstock submissions. Like ESLint, but for stock contributors.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "profiles",
+    "examples",
+    "README.md",
+    "README.id.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "microstock",
+    "adobe-stock",
+    "shutterstock",
+    "vecteezy",
+    "miricanvas",
+    "metadata",
+    "csv",
+    "preflight",
+    "mcp"
+  ],
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "stocklint",
+  "scripts": {
+    "check": "node bin/stocklint.js check examples/valid --platform adobe-stock --csv examples/valid/metadata.csv",
+    "check:invalid": "node bin/stocklint.js check examples/invalid --platform adobe-stock --csv examples/invalid/metadata.csv",
+    "examples": "node scripts/make-examples.mjs",
+    "mcp": "node bin/stocklint-mcp.js",
+    "test": "node --test"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aderali06/stocklint.git"
+  },
+  "homepage": "https://github.com/Aderali06/stocklint#readme",
+  "bugs": {
+    "url": "https://github.com/Aderali06/stocklint/issues"
+  }
+}
