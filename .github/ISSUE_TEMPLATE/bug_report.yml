@@ -1,0 +1,30 @@
+name: Bug report
+description: A check gives a wrong result, crashes, or misses a problem
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and the full StockLint output.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform profile
+      placeholder: adobe-stock, shutterstock, vecteezy, or miricanvas
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: StockLint and Node versions
+      placeholder: stocklint 0.1.0, node v20.x
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A small CSV and file description that reproduces it. Do not attach real contributor assets or releases.
