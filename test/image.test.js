@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { imageSize, jpegHasExifGps, svgSize } from "../src/core/image.js";
+import { imageSize, epsSize, jpegHasExifGps, svgSize } from "../src/core/image.js";
 import { pngAlphaMargin } from "../src/core/png-alpha.js";
 import { encodePng } from "../src/core/png-encode.js";
 import { jpegFixture } from "./helpers.js";
@@ -48,4 +48,27 @@ test("SVG size from attributes and viewBox", () => {
   assert.deepEqual(svgSize('<svg width="5000" height="5000"></svg>'), { format: "svg", width: 5000, height: 5000 });
   assert.deepEqual(svgSize('<svg viewBox="0 0 800 600"></svg>'), { format: "svg", width: 800, height: 600 });
   assert.equal(svgSize("<html></html>"), null);
+});
+
+test("EPS size from %%BoundingBox", () => {
+  const eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 612 792\n%%EOF\n";
+  assert.deepEqual(epsSize(eps), { format: "eps", width: 612, height: 792 });
+});
+
+test("EPS prefers %%HiResBoundingBox over the integer box", () => {
+  const eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 612 792\n%%HiResBoundingBox: 0 0 612.5 792.25\n%%EOF\n";
+  assert.deepEqual(epsSize(eps), { format: "eps", width: 613, height: 792 });
+});
+
+test("EPS (atend) reads the trailing bounding box", () => {
+  const eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: (atend)\n%%Pages: 1\n%%Trailer\n%%BoundingBox: 10 20 410 320\n%%EOF\n";
+  assert.deepEqual(epsSize(eps), { format: "eps", width: 400, height: 300 });
+});
+
+test("imageSize detects EPS by extension and by PostScript magic", () => {
+  const eps = Buffer.from("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 200 100\n%%EOF\n", "latin1");
+  assert.deepEqual(imageSize(eps, ".eps"), { format: "eps", width: 200, height: 100 });
+  // An unknown extension falls through to the PostScript magic bytes.
+  assert.deepEqual(imageSize(eps, ".tmp"), { format: "eps", width: 200, height: 100 });
+  assert.equal(imageSize(Buffer.from("plain text", "latin1"), ".eps"), null);
 });
