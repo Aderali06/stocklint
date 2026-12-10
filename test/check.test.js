@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { checkBatch } from "../src/core/check.js";
 import { encodePng } from "../src/core/png-encode.js";
 import { jpegFixture } from "./helpers.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function batch(files) {
   const dir = mkdtempSync(join(tmpdir(), "stocklint-"));
@@ -93,4 +96,13 @@ test("unsupported extension is an error", () => {
     "metadata.csv": 'Filename,Title,Keywords,Category,Releases\nnotes.txt,Notes file,"notes,text",8,\n',
   });
   assert.ok(ruleIds(checkBatch({ dir, platform: "adobe-stock" })).includes("file-extension"));
+});
+
+
+test("Shutterstock example batch with a video placeholder passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "shutterstock"), platform: "shutterstock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  // The only finding is the video-metadata info line; a missing ffprobe adds
+  // a warning, so tolerate anything below error severity.
+  assert.ok(result.findings.every((f) => f.severity !== "error"));
 });
