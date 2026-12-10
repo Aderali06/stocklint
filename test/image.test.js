@@ -18,6 +18,29 @@ test("fully transparent PNG is reported empty", () => {
   assert.equal(pngAlphaMargin(png).empty, true);
 });
 
+test("16-bit RGBA PNG alpha margin", () => {
+  const png = encodePng(64, 32, (x, y) => (x >= 16 && x < 56 && y >= 4 && y < 28 ? [0xffff, 0, 0, 0xffff] : [0, 0, 0, 0]), { bitDepth: 16 });
+  assert.deepEqual(imageSize(png, ".png"), { format: "png", width: 64, height: 32 });
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.deepEqual(margin.margin, { left: 16, top: 4, right: 8, bottom: 4 });
+});
+
+test("16-bit PNG low-byte-only alpha counts as opaque", () => {
+  const png = encodePng(16, 16, () => [0, 0, 0, 0x00ff], { bitDepth: 16 });
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.equal(margin.empty, false);
+  assert.deepEqual(margin.margin, { left: 0, top: 0, right: 0, bottom: 0 });
+});
+
+test("16-bit grey+alpha PNG alpha margin", () => {
+  const png = encodePng(20, 10, (x, y) => (x >= 5 && x < 15 && y >= 2 && y < 8 ? [0x8000, 0x8000] : [0, 0]), { bitDepth: 16, colorType: 4 });
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.deepEqual(margin.margin, { left: 5, top: 2, right: 5, bottom: 2 });
+});
+
 test("GIF dimensions", () => {
   const buf = Buffer.alloc(10);
   buf.write("GIF89a", 0, "ascii");

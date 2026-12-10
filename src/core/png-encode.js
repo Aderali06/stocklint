@@ -1,22 +1,26 @@
 import { deflateSync } from "node:zlib";
 
 // Tiny PNG encoder used to generate examples and test fixtures.
-// pixel(x, y) returns [r, g, b, a].
-export function encodePng(width, height, pixel) {
-  const stride = width * 4;
+// pixel(x, y) returns [r, g, b, a] (or the matching channels for other colour
+// types). options: bitDepth (8 or 16), colorType (0, 2, 4 or 6).
+export function encodePng(width, height, pixel, { bitDepth = 8, colorType = 6 } = {}) {
+  const channels = { 0: 1, 2: 3, 4: 2, 6: 4 }[colorType];
+  const bytes = bitDepth === 16 ? 2 : 1;
+  const stride = width * channels * bytes;
   const raw = Buffer.alloc(height * (stride + 1));
+  const put = (row, o, v) => (bytes === 2 ? row.writeUInt16BE(v & 0xffff, o) : (row[o] = v));
   for (let y = 0; y < height; y += 1) {
     const start = y * (stride + 1);
     raw[start] = 0;
     for (let x = 0; x < width; x += 1) {
-      const [r, g, b, a] = pixel(x, y);
-      const o = start + 1 + x * 4;
-      raw[o] = r; raw[o + 1] = g; raw[o + 2] = b; raw[o + 3] = a;
+      const sample = pixel(x, y);
+      const o = start + 1 + x * channels * bytes;
+      for (let c = 0; c < channels; c += 1) put(raw, o + c * bytes, sample[c]);
     }
   }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; ihdr[9] = 6;
+  ihdr[8] = bitDepth; ihdr[9] = colorType;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
