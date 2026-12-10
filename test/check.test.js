@@ -24,6 +24,26 @@ test("valid Adobe SVG batch passes", () => {
   assert.equal(result.findings.length, 0);
 });
 
+test("keyword-list titles need at least three single-word entries and a strict majority", () => {
+  for (const [title, expectedSeverities] of [
+    ["海,砂浜,青空", ["warning"]],
+    ["sea, sand, , dunes,, blue sky,", ["warning"]],
+    ["Paris, France,", []],
+    ["Red, white, and blue flags fly overhead", []],
+    ["sand, sea, dunes, blue sky, tall grass, low tide", []],
+    ["sea, ?, !", []],
+  ]) {
+    const dir = batch({
+      "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+      "metadata.csv": `Filename,Title,Keywords,Category,Releases\na.jpg,"${title}","sea,sand,dunes",8,\n`,
+    });
+    const result = checkBatch({ dir, platform: "adobe-stock" });
+    const findings = result.findings.filter((f) => f.ruleId === "title-keyword-list");
+    assert.deepEqual(findings.map((f) => f.severity), expectedSeverities, title);
+    assert.equal(result.ok, true, title);
+  }
+});
+
 test("Adobe metadata and file rules fire", () => {
   const dir = batch({
     "a.jpg": jpegFixture({ width: 100, height: 100, gps: true }),
