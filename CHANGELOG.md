@@ -6,6 +6,12 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
+### Added
+
+- `mcpName` verification field and `server.json` for the official MCP Registry.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
