@@ -6,6 +6,12 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-10
+
+### Fixed
+
+- Match `mcpName` capitalization to the GitHub username for MCP Registry verification.
+
 ## [0.1.1] - 2026-12-10
 
 ### Added
