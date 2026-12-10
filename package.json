@@ -43,8 +43,8 @@
     "test": "node --test"
   },
   "type": "module",
-  "version": "0.1.1",
-    "mcpName": "io.github.aderali06/stocklint",
+  "version": "0.1.2",
+    "mcpName": "io.github.Aderali06/stocklint",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Aderali06/stocklint.git"
