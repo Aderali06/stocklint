@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.aderali06/stocklint",
+  "title": "StockLint",
+  "description": "Preflight checker for microstock submissions before upload to stock platforms.",
+  "repository": {
+    "url": "https://github.com/Aderali06/stocklint",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "stocklint",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
