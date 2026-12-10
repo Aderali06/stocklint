@@ -20,6 +20,9 @@ export function imageSize(buf, ext = "") {
     return jpegSize(buf);
   }
   if (e === ".svg") return svgSize(buf.toString("utf8"));
+  if (e === ".eps" || e === ".epsf" || /^%!PS-Adobe/.test(buf.toString("latin1", 0, 64).trimStart())) {
+    return epsSize(buf.toString("latin1"));
+  }
   return null;
 }
 
@@ -64,6 +67,30 @@ function webpSize(buf) {
     return { format: "webp", width: w, height: h };
   }
   return null;
+}
+
+export function epsSize(text) {
+  // PostScript documents declare their bounding box in a comment: integers
+  // in %%BoundingBox or finer reals in %%HiResBoundingBox. Either may say
+  // "(atend)", in which case the real line appears later in the file, so
+  // keep the last occurrence of each and prefer HiRes when present.
+  if (!text) return null;
+  const grab = (name) => {
+    const re = new RegExp(`^[ \\t]*%%${name}:\\s*([-+\\d.eE]+)\\s+([-+\\d.eE]+)\\s+([-+\\d.eE]+)\\s+([-+\\d.eE]+)`, "gm");
+    let last = null;
+    let m;
+    while ((m = re.exec(text)) !== null) last = m;
+    return last;
+  };
+  let m = grab("HiResBoundingBox");
+  if (!m) m = grab("BoundingBox");
+  if (!m) return null;
+  const llx = Number(m[1]);
+  const lly = Number(m[2]);
+  const urx = Number(m[3]);
+  const ury = Number(m[4]);
+  if (![llx, lly, urx, ury].every(Number.isFinite)) return null;
+  return { format: "eps", width: Math.round(urx - llx), height: Math.round(ury - lly) };
 }
 
 export function svgSize(text) {

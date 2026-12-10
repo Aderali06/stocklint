@@ -8,7 +8,7 @@ import { pngAlphaMargin } from "./png-alpha.js";
 import { loadProfile } from "./profiles.js";
 
 const VIDEO_EXTS = new Set([".mov", ".mp4", ".mpg", ".mpeg", ".avi", ".webm"]);
-const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".eps", ".epsf"]);
 
 export function checkBatch({ dir, platform, csvPath = null, recursive = false }) {
   const profile = typeof platform === "string" ? loadProfile(platform) : platform;
