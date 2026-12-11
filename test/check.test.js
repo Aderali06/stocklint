@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkBatch } from "../src/core/check.js";
+import { loadProfile } from "../src/core/profiles.js";
 import { encodePng } from "../src/core/png-encode.js";
 import { jpegFixture } from "./helpers.js";
 
@@ -157,6 +158,35 @@ test("MiriCanvas example batch passes", () => {
   const result = checkBatch({ dir: join(root, "examples", "miricanvas"), platform: "miricanvas" });
   assert.equal(result.ok, true, JSON.stringify(result.findings));
   assert.equal(result.findings.length, 0);
+});
+
+test("Vecteezy limits match the official pages", () => {
+  const p = loadProfile("vecteezy");
+  assert.equal(p.files.image.minMegapixels, 4);
+  assert.equal(p.files.image.maxMegapixels, 50);
+  assert.equal(p.files.maxBytesByExtension[".jpg"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".jpeg"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".png"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".eps"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".mov"], 8 * 1024 ** 3);
+  assert.equal(p.files.maxBytesByExtension[".mp4"], 8 * 1024 ** 3);
+  assert.equal(p.metadata.keywordsMax, 30);
+  assert.equal(p.metadata.keywordsWarnAt, 26);
+  assert.equal(p.lastVerified, "2026-12-11");
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://www.vecteezy.com/blog/contributor/contributor-checklist")));
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://eezycontributors.zendesk.com/")));
+});
+
+test("Vecteezy keyword maximum is enforced at 30", () => {
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Title,Description,Keywords\n'
+      + `a.jpg,A sunny field,"A sunny field in summer.","${Array.from({ length: 31 }, (_, i) => `k${i}`).join(",")}"\n`,
+  });
+  const result = checkBatch({ dir, platform: "vecteezy" });
+  const finding = result.findings.find((f) => f.ruleId === "keywords-too-many");
+  assert.ok(finding, JSON.stringify(result.findings));
+  assert.equal(finding.severity, "error");
 });
 
 test("Vecteezy example batch with the optional License column passes", () => {
