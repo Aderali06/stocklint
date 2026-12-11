@@ -158,3 +158,9 @@ test("MiriCanvas example batch passes", () => {
   assert.equal(result.ok, true, JSON.stringify(result.findings));
   assert.equal(result.findings.length, 0);
 });
+
+test("Vecteezy example batch with the optional License column passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "vecteezy"), platform: "vecteezy" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
