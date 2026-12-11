@@ -155,6 +155,26 @@ test("MiriCanvas PNG alpha margin and minimum side", () => {
   assert.ok(!ids.includes("image-too-small"));
 });
 
+test("Depositphotos CSV headers, description cap, keyword cap and 3.8MP floor", () => {
+  const headers = "Filename,Description,Keywords,Editorial,Nudity";
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 2400, height: 1600 }),
+    "metadata.csv": `${headers}\na.jpg,A sunny field in summer.,"sun,field,grass,sky,summer",no,no\n`,
+  });
+  const validResult = checkBatch({ dir: valid, platform: "depositphotos" });
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 1000, height: 1000 }),
+    "metadata.csv": `${headers}\na.jpg,${"x".repeat(251)},"${Array.from({ length: 51 }, (_, i) => `k${i}`).join(",")}",no,no\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "depositphotos" }));
+  for (const id of ["title-too-long", "keywords-too-many", "image-megapixels"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
 test("exact duplicates are errors and extra files are warnings", () => {
   const png = encodePng(50, 50, () => [255, 0, 0, 255]);
   const dir = batch({
