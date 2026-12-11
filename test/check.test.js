@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkBatch } from "../src/core/check.js";
+import { loadProfile } from "../src/core/profiles.js";
 import { encodePng } from "../src/core/png-encode.js";
 import { jpegFixture } from "./helpers.js";
 
@@ -169,4 +170,17 @@ test("Shutterstock example batch with a video placeholder passes", () => {
   const result = checkBatch({ dir: join(root, "examples", "shutterstock"), platform: "shutterstock" });
   assert.equal(result.ok, true, JSON.stringify(result.findings));
   assert.ok(result.findings.every((f) => f.severity !== "error"));
+});
+
+test("Shutterstock limits match the official pages", () => {
+  const p = loadProfile("shutterstock");
+  assert.equal(p.files.image.minMegapixels, 4);
+  assert.equal(p.files.image.maxMegapixels, 150);
+  assert.equal(p.files.maxBytesByExtension[".jpg"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".jpeg"], 50 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".eps"], 100 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".mov"], 10 * 1024 ** 3);
+  assert.equal(p.files.maxBytesByExtension[".mp4"], 10 * 1024 ** 3);
+  assert.equal(p.lastVerified, "2026-12-11");
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://submit.shutterstock.com/help/")));
 });
