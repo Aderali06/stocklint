@@ -105,9 +105,43 @@ test("Pond5 title, keyword and photo size limits fire", () => {
       + `${"x".repeat(81)},A short description,"sun,field"\n`,
   });
   const ids = ruleIds(checkBatch({ dir, platform: "pond5" }));
+    assert.ok(ids.includes("title-too-long"));
+    assert.ok(ids.includes("keywords-too-few"));
+    assert.ok(ids.includes("image-megapixels"));
+});
+
+test("iStock ESP headers, keyword range and 3MP floor", () => {
+  const headers = "file name,created date,description,country,brief code,title,keywords";
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,A sunny field,"sun,field,grass,sky,summer"\n`,
+  });
+  const validResult = checkBatch({ dir: valid, platform: "istock" });
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,${"x".repeat(256)},"sun,field"\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "istock" }));
   for (const id of ["title-too-long", "keywords-too-few", "image-megapixels"]) {
     assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
   }
+});
+
+test("iStock accepts an optional trailing releases column and rejects wrong headers", () => {
+  const headers = "file name,created date,description,country,brief code,title,keywords,releases";
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,A sunny field,"sun,field,grass,sky,summer",\n`,
+  });
+  assert.ok(!ruleIds(checkBatch({ dir, platform: "istock" })).includes("csv-headers"));
+  const wrong = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Title,Keywords\na.jpg,A sunny field,"sun,field,grass,sky,summer"\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "istock" })).includes("csv-headers"));
 });
 
 test("MiriCanvas PNG alpha margin and minimum side", () => {
@@ -145,4 +179,16 @@ test("MiriCanvas example batch passes", () => {
   const result = checkBatch({ dir: join(root, "examples", "miricanvas"), platform: "miricanvas" });
   assert.equal(result.ok, true, JSON.stringify(result.findings));
   assert.equal(result.findings.length, 0);
+});
+
+test("Vecteezy example batch with the optional License column passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "vecteezy"), platform: "vecteezy" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
+
+test("Shutterstock example batch with a video placeholder passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "shutterstock"), platform: "shutterstock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.ok(result.findings.every((f) => f.severity !== "error"));
 });
