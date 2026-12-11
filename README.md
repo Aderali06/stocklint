@@ -111,7 +111,7 @@ Profiles live in [`profiles/`](profiles/) as plain JSON, separate from the engin
 
 - StockLint checks files and metadata, not artistic quality, commercial value, trademarks in the image, or model and property releases.
 - Similar-content detection is exact duplicates only in this version. Near-duplicate detection is on the roadmap.
-- PNG alpha margin decoding supports 8-bit non-interlaced PNGs. Palette, 16-bit, and interlaced files are reported as skipped.
+- PNG alpha margin decoding supports 8-bit and 16-bit non-interlaced PNGs, including palette files (tRNS honoured). Interlaced files are reported as skipped.
 - Video loop seamlessness is not verified yet. Only stream metadata is reported.
 - EPS and AI files are checked for extension and size only. Their internals are not parsed.
 

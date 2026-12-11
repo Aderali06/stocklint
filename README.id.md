@@ -66,17 +66,25 @@ node bin/stocklint-mcp.js
 
 Tool: `stocklint_check`, `stocklint_platforms`, `stocklint_rules`.
 
+## Profil platform
+
+Profil ada di folder [`profiles/`](profiles/) sebagai JSON biasa, terpisah dari engine, supaya kontributor bisa memperbaiki batas atau menambah platform tanpa menyentuh kode checker. Setiap profil mencatat sumbernya dan tanggal `lastVerified`. Kalau sumber platform saling berbeda, catatan profil menyebutkannya dan StockLint memperingatkan, bukan menebak. Batas yang belum bisa diverifikasi diisi `null` dan tidak dipaksakan.
+
 ## Batasan
 
 - StockLint memeriksa file dan metadata, bukan kualitas artistik, nilai komersial, merek dagang di gambar, atau model dan property release.
 - Deteksi konten mirip baru sebatas duplikat persis. Deteksi near-duplicate ada di roadmap.
-- Dekode margin alpha PNG mendukung PNG 8-bit non-interlaced. File palette, 16-bit, dan interlaced dilaporkan sebagai dilewati.
+- Dekode margin alpha PNG mendukung PNG 8-bit dan 16-bit non-interlaced, termasuk file palette (tRNS dihormati). File interlaced dilaporkan sebagai dilewati.
 - Kehalusan loop video belum diverifikasi. Baru metadata stream yang dilaporkan.
 - File EPS dan AI hanya diperiksa ekstensi dan ukurannya.
 
 ## Kontribusi
 
 Kontribusi diterima, terutama update profil platform, aturan baru, dan fixture tes. Lihat [CONTRIBUTING.md](CONTRIBUTING.md) dan [docs/GOOD_FIRST_ISSUES.md](docs/GOOD_FIRST_ISSUES.md).
+
+## Peta jalan
+
+Lihat [ROADMAP.md](ROADMAP.md).
 
 ## Lisensi
 
