@@ -15,6 +15,7 @@ export const RULES = [
   { id: "title-empty", severity: "error", description: "Title or description is empty." },
   { id: "title-too-long", severity: "error", description: "Title or description exceeds the platform character limit." },
   { id: "title-too-short", severity: "warning", description: "Title or description has fewer words than the platform guidance." },
+  { id: "title-keyword-list", severity: "warning", description: "Title or description looks like a comma-separated keyword list." },
   { id: "keywords-empty", severity: "error", description: "Keyword list is empty." },
   { id: "keywords-too-few", severity: "error", description: "Keyword count is below the platform minimum." },
   { id: "keywords-too-many", severity: "error", description: "Keyword count exceeds the platform maximum." },

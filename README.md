@@ -1,5 +1,8 @@
 # StockLint
 
+[![Aderali06/stocklint MCP server](https://glama.ai/mcp/servers/Aderali06/stocklint/badges/score.svg)](https://glama.ai/mcp/servers/Aderali06/stocklint)
+
+
 Preflight checker for microstock submissions. Like ESLint, but for stock contributors.
 
 StockLint checks a batch folder and its metadata CSV **before** you upload, and reports the problems that usually cost a rejection: wrong CSV headers, missing or extra files, overlong titles, keyword count and duplicates, empty categories, wrong extensions, oversized files, image dimensions and megapixels, transparent PNG padding, exact duplicate files, EXIF GPS leftovers, and basic video metadata.
@@ -108,7 +111,7 @@ Profiles live in [`profiles/`](profiles/) as plain JSON, separate from the engin
 
 - StockLint checks files and metadata, not artistic quality, commercial value, trademarks in the image, or model and property releases.
 - Similar-content detection is exact duplicates only in this version. Near-duplicate detection is on the roadmap.
-- PNG alpha margin decoding supports 8-bit non-interlaced PNGs. Palette, 16-bit, and interlaced files are reported as skipped.
+- PNG alpha margin decoding supports 8-bit and 16-bit non-interlaced PNGs, including 8-bit palette files (tRNS honoured). Interlaced and low-bit-depth palette files are reported as skipped.
 - Video loop seamlessness is not verified yet. Only stream metadata is reported.
 - EPS and AI files are checked for extension and size only. Their internals are not parsed.
 

@@ -8,7 +8,7 @@ import { pngAlphaMargin } from "./png-alpha.js";
 import { loadProfile } from "./profiles.js";
 
 const VIDEO_EXTS = new Set([".mov", ".mp4", ".mpg", ".mpeg", ".avi", ".webm"]);
-const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".eps", ".epsf"]);
 
 export function checkBatch({ dir, platform, csvPath = null, recursive = false }) {
   const profile = typeof platform === "string" ? loadProfile(platform) : platform;
@@ -198,6 +198,13 @@ function checkTitle(record, profile, label, add) {
         `${profile.csv.titleField} has ${words} word(s); guidance is at least ${profile.metadata.titleMinWords}.`,
         words, "Write a fuller factual sentence.");
     }
+  }
+  const entries = title.split(",").map((entry) => entry.trim()).filter(Boolean);
+  const singleWordCount = entries.filter((entry) => !/\s/.test(entry) && /[\p{L}\p{N}]/u.test(entry)).length;
+  if (singleWordCount >= 3 && singleWordCount > entries.length / 2) {
+    add("title-keyword-list", "warning", label,
+      `${profile.csv.titleField} looks like a keyword list (${singleWordCount} of ${entries.length} entries are single words).`,
+      singleWordCount, `Describe the asset in a sentence and move the list to the ${profile.csv.keywordsField} column.`);
   }
 }
 
