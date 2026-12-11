@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("all profiles carry sources and verification dates", () => {
   const profiles = listProfiles();
-  assert.deepEqual(profiles.map((p) => p.id), ["123rf", "adobe-stock", "istock", "miricanvas", "shutterstock", "vecteezy"]);
+  assert.deepEqual(profiles.map((p) => p.id), ["123rf", "adobe-stock", "depositphotos", "istock", "miricanvas", "pond5", "shutterstock", "vecteezy"]);
   for (const p of profiles) {
     assert.ok(p.lastVerified, p.id);
     assert.ok(p.sources.length >= 1, p.id);

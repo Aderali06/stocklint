@@ -88,6 +88,28 @@ test("Vecteezy matches filenames without extension", () => {
   assert.ok(!ruleIds(result).includes("file-missing"));
 });
 
+test("valid Pond5 batch passes", () => {
+  const dir = batch({
+    "sunset.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'OriginalFilename,Title,Description,Keywords\nsunset.jpg,Aerial view of a mountain lake at sunrise,Calm water reflects the morning light,"lake,sunrise,mountains,aerial,nature,water,reflection,morning,landscape,drone"\n',
+  });
+  const result = checkBatch({ dir, platform: "pond5" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
+
+test("Pond5 title, keyword and photo size limits fire", () => {
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100 }),
+    "metadata.csv": 'OriginalFilename,Title,Description,Keywords\na.jpg,'
+      + `${"x".repeat(81)},A short description,"sun,field"\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir, platform: "pond5" }));
+    assert.ok(ids.includes("title-too-long"));
+    assert.ok(ids.includes("keywords-too-few"));
+    assert.ok(ids.includes("image-megapixels"));
+});
+
 test("iStock ESP headers, keyword range and 3MP floor", () => {
   const headers = "file name,created date,description,country,brief code,title,keywords";
   const valid = batch({
@@ -157,6 +179,26 @@ test("MiriCanvas PNG alpha margin and minimum side", () => {
   const ids = ruleIds(checkBatch({ dir, platform: "miricanvas" }));
   assert.ok(ids.includes("png-alpha-margin"));
   assert.ok(!ids.includes("image-too-small"));
+});
+
+test("Depositphotos CSV headers, description cap, keyword cap and 3.8MP floor", () => {
+  const headers = "Filename,Description,Keywords,Editorial,Nudity";
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 2400, height: 1600 }),
+    "metadata.csv": `${headers}\na.jpg,A sunny field in summer.,"sun,field,grass,sky,summer",no,no\n`,
+  });
+  const validResult = checkBatch({ dir: valid, platform: "depositphotos" });
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 1000, height: 1000 }),
+    "metadata.csv": `${headers}\na.jpg,${"x".repeat(251)},"${Array.from({ length: 51 }, (_, i) => `k${i}`).join(",")}",no,no\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "depositphotos" }));
+  for (const id of ["title-too-long", "keywords-too-many", "image-megapixels"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
 });
 
 test("exact duplicates are errors and extra files are warnings", () => {

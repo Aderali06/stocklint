@@ -4,9 +4,9 @@ Pemeriksa preflight untuk submission microstock. Seperti ESLint, tapi untuk kont
 
 StockLint memeriksa folder batch dan CSV metadatanya **sebelum** upload, lalu melaporkan masalah yang biasanya bikin file ditolak: header CSV salah, file hilang atau kelebihan, judul kepanjangan, jumlah dan duplikat keyword, kategori kosong, ekstensi salah, file terlalu besar, dimensi dan megapiksel gambar, padding transparan PNG, file duplikat persis, sisa GPS di EXIF, dan metadata dasar video.
 
-Profil platform yang didukung: **Adobe Stock**, **Shutterstock**, **Vecteezy**, dan **MiriCanvas**.
+Profil platform yang didukung: **Adobe Stock**, **Shutterstock**, **Vecteezy**, **MiriCanvas**, dan **Pond5**.
 
-> StockLint tidak resmi dan tidak berafiliasi dengan Adobe, Shutterstock, Vecteezy, atau MiriCanvas. Lolos StockLint tidak menjamin diterima. Aturan platform bisa berubah; setiap profil mencantumkan sumber dan tanggal terakhir diverifikasi, dan batas yang belum terverifikasi dibiarkan kosong, bukan dikarang.
+> StockLint tidak resmi dan tidak berafiliasi dengan Adobe, Shutterstock, Vecteezy, MiriCanvas, atau Pond5. Lolos StockLint tidak menjamin diterima. Aturan platform bisa berubah; setiap profil mencantumkan sumber dan tanggal terakhir diverifikasi, dan batas yang belum terverifikasi dibiarkan kosong, bukan dikarang.
 
 English: [README.md](README.md)
 

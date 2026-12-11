@@ -1,0 +1,61 @@
+{
+  "id": "depositphotos",
+  "name": "Depositphotos",
+  "lastVerified": "2026-12-11",
+  "csv": {
+    "headers": ["Filename", "Description", "Keywords", "Editorial", "Nudity"],
+    "optionalHeaders": [],
+    "filenameField": "Filename",
+    "filenameIncludesExtension": true,
+    "titleField": "Description",
+    "keywordsField": "Keywords",
+    "categoryField": null,
+    "maxBytes": null,
+    "maxRows": null
+  },
+  "metadata": {
+    "filenameMaxChars": null,
+    "titleMaxChars": 250,
+    "titleMinWords": null,
+    "keywordsMin": null,
+    "keywordsMax": 50,
+    "keywordsWarnAt": null,
+    "categoryRequired": false
+  },
+  "files": {
+    "extensions": [".jpg", ".jpeg", ".png", ".eps", ".ai", ".mov", ".mp4", ".avi", ".mpeg", ".wmv"],
+    "maxBytes": 52428800,
+    "maxBytesByExtension": {
+      ".mov": 4294967296,
+      ".mp4": 4294967296,
+      ".avi": 4294967296,
+      ".mpeg": 4294967296,
+      ".wmv": 4294967296
+    },
+    "image": {
+      "minMegapixels": 3.8,
+      "maxMegapixels": null,
+      "megapixelExtensions": [".jpg", ".jpeg", ".png"],
+      "minShortestSide": null,
+      "maxSide": null
+    }
+  },
+  "notes": [
+    "CSV headers follow the Depositphotos batch template: Filename, Description, Keywords, Editorial, Nudity. Depositphotos does not use a separate Title or Category column.",
+    "Description is capped at 250 characters and Keywords at 50 entries (contributor guides recommend 25-30 relevant keywords; no hard keyword minimum is enforced).",
+    "Photos (.jpg, .jpeg, .png) require at least 3.8 megapixels and are capped at 50 MB. Vectors (.eps, .ai) are capped at 50 MB and are submitted in a ZIP archive with a preview image.",
+    "Videos (.mov, .mp4, .avi, .mpeg, .wmv) are capped at 4,096 MB (4 GB). Generative-AI content is not accepted by Depositphotos; StockLint cannot detect it."
+  ],
+  "sources": [
+    {
+      "label": "Depositphotos Metadata & CSV Guide (secondary)",
+      "url": "https://pixelkeyai.com/tools/photography-guides/depositphotos-metadata",
+      "verified": "2026-12-11"
+    },
+    {
+      "label": "Depositphotos Metadata Requirements (secondary)",
+      "url": "https://rastock.ai/blog/depositphotos-metadata-requirements",
+      "verified": "2026-12-11"
+    }
+  ]
+}

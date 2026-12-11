@@ -6,6 +6,24 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- iStock platform profile, the fifth supported platform (#30,
+  chenxiaokeng666-prog). Sources cited; unverified limits left empty.
+- PNG palette support (#24, lb1192176991-lab).
+- PNG 16-bit support (#20, lb1192176991-lab).
+- EPS BoundingBox reading (#19, lb1192176991-lab).
+- Warning when a title is just a keyword list (#18, Yash-Bokade).
+- Example batches for MiriCanvas, Vecteezy, and Shutterstock
+  (#21, #22, #23, lb1192176991-lab).
+
+### Changed
+
+- Indonesian README refreshed and stale PNG limitation fixed in both
+  READMEs (#29), with the follow-up README accuracy notes applied.
+
 ## [0.1.2] - 2026-12-10
 
 ### Fixed
