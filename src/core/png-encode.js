@@ -29,6 +29,32 @@ export function encodePng(width, height, pixel, { bitDepth = 8, colorType = 6 } 
   ]);
 }
 
+// Palette (colour type 3) PNG encoder for tests and fixtures.
+// indexAt(x, y) returns a palette index; palette is [[r, g, b], ...];
+// trns is an optional array of alpha values per palette index.
+export function encodePalettePng(width, height, indexAt, palette, trns) {
+  const raw = Buffer.alloc(height * (width + 1));
+  for (let y = 0; y < height; y += 1) {
+    const start = y * (width + 1);
+    raw[start] = 0;
+    for (let x = 0; x < width; x += 1) raw[start + 1 + x] = indexAt(x, y);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 3;
+  const plte = Buffer.alloc(palette.length * 3);
+  palette.forEach(([r, g, b], i) => { plte[i * 3] = r; plte[i * 3 + 1] = g; plte[i * 3 + 2] = b; });
+  const chunks = [
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("PLTE", plte),
+  ];
+  if (trns) chunks.push(chunk("tRNS", Buffer.from(trns)));
+  chunks.push(chunk("IDAT", deflateSync(raw)));
+  chunks.push(chunk("IEND", Buffer.alloc(0)));
+  return Buffer.concat(chunks);
+}
+
 function chunk(type, data) {
   const len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
   const body = Buffer.concat([Buffer.from(type, "ascii"), data]);

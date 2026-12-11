@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { imageSize, epsSize, jpegHasExifGps, svgSize } from "../src/core/image.js";
 import { pngAlphaMargin } from "../src/core/png-alpha.js";
-import { encodePng } from "../src/core/png-encode.js";
+import { encodePng, encodePalettePng } from "../src/core/png-encode.js";
 import { jpegFixture } from "./helpers.js";
 
 test("PNG dimensions and alpha margin", () => {
@@ -39,6 +39,52 @@ test("16-bit grey+alpha PNG alpha margin", () => {
   const margin = pngAlphaMargin(png);
   assert.equal(margin.supported, true);
   assert.deepEqual(margin.margin, { left: 5, top: 2, right: 5, bottom: 2 });
+});
+
+test("palette PNG with tRNS measures the transparent margin", () => {
+  const png = encodePalettePng(100, 80,
+    (x, y) => (x >= 20 && x < 80 && y >= 10 && y < 70 ? 1 : 0),
+    [[255, 0, 0], [0, 255, 0]],
+    [0, 255]);
+  assert.deepEqual(imageSize(png, ".png"), { format: "png", width: 100, height: 80 });
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.equal(margin.empty, false);
+  assert.deepEqual(margin.margin, { left: 20, top: 10, right: 20, bottom: 10 });
+});
+
+test("palette PNG without tRNS is fully opaque", () => {
+  const png = encodePalettePng(6, 4, () => 0, [[1, 2, 3]], null);
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.equal(margin.empty, false);
+  assert.deepEqual(margin.margin, { left: 0, top: 0, right: 0, bottom: 0 });
+});
+
+test("palette PNG with short tRNS treats missing entries as opaque", () => {
+  // tRNS covers only index 0; index 1 has no entry and must be opaque.
+  const png = encodePalettePng(8, 2,
+    (x) => (x >= 2 && x < 6 ? 1 : 0),
+    [[10, 20, 30], [40, 50, 60]],
+    [0]);
+  const margin = pngAlphaMargin(png);
+  assert.equal(margin.supported, true);
+  assert.deepEqual(margin.margin, { left: 2, top: 0, right: 2, bottom: 0 });
+});
+
+test("palette PNG with fully transparent tRNS is reported empty", () => {
+  const png = encodePalettePng(5, 5, () => 0, [[9, 9, 9]], [0]);
+  assert.equal(pngAlphaMargin(png).empty, true);
+});
+
+test("palette PNG without PLTE is unsupported", () => {
+  const png = encodePalettePng(5, 5, () => 0, [[9, 9, 9]], null);
+  const plteAt = 8 + 12 + 13; // signature + IHDR chunk; PLTE is the next chunk
+  const len = png.readUInt32BE(plteAt - 4);
+  const stripped = Buffer.concat([png.subarray(0, plteAt - 4), png.subarray(plteAt + 8 + len)]);
+  const margin = pngAlphaMargin(stripped);
+  assert.equal(margin.supported, false);
+  assert.equal(margin.reason, "missing PLTE");
 });
 
 test("GIF dimensions", () => {
