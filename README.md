@@ -1,5 +1,8 @@
 # StockLint
 
+[![Aderali06/stocklint MCP server](https://glama.ai/mcp/servers/Aderali06/stocklint/badges/score.svg)](https://glama.ai/mcp/servers/Aderali06/stocklint)
+
+
 Preflight checker for microstock submissions. Like ESLint, but for stock contributors.
 
 StockLint checks a batch folder and its metadata CSV **before** you upload, and reports the problems that usually cost a rejection: wrong CSV headers, missing or extra files, overlong titles, keyword count and duplicates, empty categories, wrong extensions, oversized files, image dimensions and megapixels, transparent PNG padding, exact duplicate files, EXIF GPS leftovers, and basic video metadata.
