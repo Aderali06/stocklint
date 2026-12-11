@@ -164,3 +164,9 @@ test("Vecteezy example batch with the optional License column passes", () => {
   assert.equal(result.ok, true, JSON.stringify(result.findings));
   assert.equal(result.findings.length, 0);
 });
+
+test("Shutterstock example batch with a video placeholder passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "shutterstock"), platform: "shutterstock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.ok(result.findings.every((f) => f.severity !== "error"));
+});
