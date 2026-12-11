@@ -27,6 +27,26 @@ test("valid Adobe SVG batch passes", () => {
   assert.equal(result.findings.length, 0);
 });
 
+test("keyword-list titles need at least three single-word entries and a strict majority", () => {
+  for (const [title, expectedSeverities] of [
+    ["海,砂浜,青空", ["warning"]],
+    ["sea, sand, , dunes,, blue sky,", ["warning"]],
+    ["Paris, France,", []],
+    ["Red, white, and blue flags fly overhead", []],
+    ["sand, sea, dunes, blue sky, tall grass, low tide", []],
+    ["sea, ?, !", []],
+  ]) {
+    const dir = batch({
+      "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+      "metadata.csv": `Filename,Title,Keywords,Category,Releases\na.jpg,"${title}","sea,sand,dunes",8,\n`,
+    });
+    const result = checkBatch({ dir, platform: "adobe-stock" });
+    const findings = result.findings.filter((f) => f.ruleId === "title-keyword-list");
+    assert.deepEqual(findings.map((f) => f.severity), expectedSeverities, title);
+    assert.equal(result.ok, true, title);
+  }
+});
+
 test("Adobe metadata and file rules fire", () => {
   const dir = batch({
     "a.jpg": jpegFixture({ width: 100, height: 100, gps: true }),
@@ -68,6 +88,40 @@ test("Vecteezy matches filenames without extension", () => {
   assert.ok(!ruleIds(result).includes("file-missing"));
 });
 
+test("iStock ESP headers, keyword range and 3MP floor", () => {
+  const headers = "file name,created date,description,country,brief code,title,keywords";
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,A sunny field,"sun,field,grass,sky,summer"\n`,
+  });
+  const validResult = checkBatch({ dir: valid, platform: "istock" });
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,${"x".repeat(256)},"sun,field"\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "istock" }));
+  for (const id of ["title-too-long", "keywords-too-few", "image-megapixels"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
+test("iStock accepts an optional trailing releases column and rejects wrong headers", () => {
+  const headers = "file name,created date,description,country,brief code,title,keywords,releases";
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": `${headers}\na.jpg,2026-01-05,A sunny field in summer.,United States,,A sunny field,"sun,field,grass,sky,summer",\n`,
+  });
+  assert.ok(!ruleIds(checkBatch({ dir, platform: "istock" })).includes("csv-headers"));
+  const wrong = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Title,Keywords\na.jpg,A sunny field,"sun,field,grass,sky,summer"\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "istock" })).includes("csv-headers"));
+});
+
 test("MiriCanvas PNG alpha margin and minimum side", () => {
   const png = encodePng(800, 800, (x, y) => (x >= 50 && x < 750 && y >= 50 && y < 750 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const dir = batch({
@@ -98,6 +152,12 @@ test("unsupported extension is an error", () => {
   assert.ok(ruleIds(checkBatch({ dir, platform: "adobe-stock" })).includes("file-extension"));
 });
 
+
+test("MiriCanvas example batch passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "miricanvas"), platform: "miricanvas" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
 
 test("Vecteezy example batch with the optional License column passes", () => {
   const result = checkBatch({ dir: join(root, "examples", "vecteezy"), platform: "vecteezy" });

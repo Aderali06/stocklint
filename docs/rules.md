@@ -17,6 +17,7 @@ Every finding has a rule id, severity, file, message, measured value, and fix hi
 | `title-empty` | error | Title or description is empty. |
 | `title-too-long` | error | Title or description exceeds the platform character limit. |
 | `title-too-short` | warning | Title or description has fewer words than the platform guidance. |
+| `title-keyword-list` | warning | At least three comma-separated entries in the title or description are single words, and they make up more than half of its nonempty entries. |
 | `keywords-empty` | error | Keyword list is empty. |
 | `keywords-too-few` | error | Keyword count is below the platform minimum. |
 | `keywords-too-many` | error | Keyword count exceeds the platform maximum. |
