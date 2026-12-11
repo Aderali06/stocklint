@@ -1,0 +1,65 @@
+{
+  "csv": {
+    "categoryField": null,
+    "filenameField": "oldfilename",
+    "filenameIncludesExtension": true,
+    "headers": ["oldfilename", "123rf_filename", "description", "keywords", "country"],
+    "keywordsField": "keywords",
+    "maxBytes": null,
+    "maxRows": null,
+    "optionalHeaders": [],
+    "titleField": "description"
+  },
+  "files": {
+    "extensions": [".jpg", ".jpeg", ".eps"],
+    "image": {
+      "maxMegapixels": null,
+      "maxSide": null,
+      "megapixelExtensions": [".jpg", ".jpeg"],
+      "minMegapixels": 6,
+      "minShortestSide": null
+    },
+    "maxBytes": 31457280,
+    "maxBytesByExtension": {}
+  },
+  "id": "123rf",
+  "lastVerified": "2026-12-11",
+  "metadata": {
+    "categoryRequired": false,
+    "filenameMaxChars": null,
+    "keywordsMax": null,
+    "keywordsMin": 7,
+    "keywordsWarnAt": null,
+    "titleMaxChars": null,
+    "titleMinWords": null
+  },
+  "name": "123RF",
+  "notes": [
+    "Photos must be at least 6 megapixels and at most 30MB, JPEG at 80% quality or higher (official 123RF contributor blog). Vector submissions pair an EPS with a JPG preview of at least 1600x1600.",
+    "123RF requires a minimum of 7 comma-separated keywords per image, in English (official contributor blog and FAQ). No official maximum keyword count was found, so it is null and not enforced.",
+    "No official title/description character limit was found on a public 123RF page, so it is null and not enforced.",
+    "CSV column headers follow 123RF's contributor batch workflow as documented by community guides: oldfilename, 123rf_filename, description, keywords, country. They were not found on a public official page during this profile build."
+  ],
+  "sources": [
+    {
+      "label": "123RF contributor blog: how to upload photos or illustrations (6MP minimum, 30MB maximum, vector JPG preview 1600x1600)",
+      "url": "https://www.blog.123rf.com/how-to-upload-photos-or-illustrations",
+      "verified": "2026-12-11"
+    },
+    {
+      "label": "123RF contributor blog: complete guide to describing and keywording photos and vectors (minimum 7 keywords, English, comma-separated)",
+      "url": "https://www.blog.123rf.com/complete-guide-to-describing-keywording-photos-vectors",
+      "verified": "2026-12-11"
+    },
+    {
+      "label": "123RF contributor FAQ (minimum 7 keywords, images at least 6 million pixels)",
+      "url": "https://www.123rf.com/submit/photographersfaq.php",
+      "verified": "2026-12-11"
+    },
+    {
+      "label": "123RF contributor batch metadata upload guide (CSV column headers, secondary source)",
+      "url": "https://www.blackzoragen.com/blog/123rf-contributor-batch-metadata-upload-guide",
+      "verified": "2026-12-11"
+    }
+  ]
+}

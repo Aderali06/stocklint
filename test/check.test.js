@@ -144,6 +144,32 @@ test("iStock accepts an optional trailing releases column and rejects wrong head
   assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "istock" })).includes("csv-headers"));
 });
 
+test("123RF headers, 7-keyword minimum and 6MP floor", () => {
+  const headers = "oldfilename,123rf_filename,description,keywords,country";
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": `${headers}\na.jpg,,A sunny field in summer.,"sun,field,grass,sky,summer,clouds,meadow",US\n`,
+  });
+  const validResult = checkBatch({ dir: valid, platform: "123rf" });
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100 }),
+    "metadata.csv": `${headers}\na.jpg,,A sunny field in summer.,"sun,field",US\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "123rf" }));
+  for (const id of ["image-megapixels", "keywords-too-few"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+
+  const wrong = batch({
+    "a.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": 'Filename,Title,Keywords\na.jpg,A sunny field,"sun,field,grass,sky,summer,clouds,meadow"\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "123rf" })).includes("csv-headers"));
+});
+
 test("MiriCanvas PNG alpha margin and minimum side", () => {
   const png = encodePng(800, 800, (x, y) => (x >= 50 && x < 750 && y >= 50 && y < 750 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const dir = batch({
