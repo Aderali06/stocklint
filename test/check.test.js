@@ -88,6 +88,28 @@ test("Vecteezy matches filenames without extension", () => {
   assert.ok(!ruleIds(result).includes("file-missing"));
 });
 
+test("valid Pond5 batch passes", () => {
+  const dir = batch({
+    "sunset.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'OriginalFilename,Title,Description,Keywords\nsunset.jpg,Aerial view of a mountain lake at sunrise,Calm water reflects the morning light,"lake,sunrise,mountains,aerial,nature,water,reflection,morning,landscape,drone"\n',
+  });
+  const result = checkBatch({ dir, platform: "pond5" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
+
+test("Pond5 title, keyword and photo size limits fire", () => {
+  const dir = batch({
+    "a.jpg": jpegFixture({ width: 100, height: 100 }),
+    "metadata.csv": 'OriginalFilename,Title,Description,Keywords\na.jpg,'
+      + `${"x".repeat(81)},A short description,"sun,field"\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir, platform: "pond5" }));
+  for (const id of ["title-too-long", "keywords-too-few", "image-megapixels"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
 test("MiriCanvas PNG alpha margin and minimum side", () => {
   const png = encodePng(800, 800, (x, y) => (x >= 50 && x < 750 && y >= 50 && y < 750 ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   const dir = batch({
