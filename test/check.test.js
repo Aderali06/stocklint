@@ -331,6 +331,105 @@ test("Adobe category id outside the published list warns", () => {
   assert.ok(!ids.includes("category-unknown"), ids.join(","));
 });
 
+test("VectorStock profile matches verified official uploading guidelines", () => {
+  const p = loadProfile("vectorstock");
+  assert.equal(p.id, "vectorstock");
+  assert.equal(p.name, "VectorStock");
+  assert.deepEqual([...p.files.extensions].sort(), [".eps", ".jpg"]);
+  assert.deepEqual(p.csv.headers, ["Filename", "Title", "Keywords", "Category"]);
+  assert.equal(p.csv.filenameField, "Filename");
+  assert.equal(p.csv.titleField, "Title");
+  assert.equal(p.csv.keywordsField, "Keywords");
+  assert.equal(p.csv.categoryField, "Category");
+  assert.equal(p.metadata.categoryRequired, true);
+  assert.equal(p.metadata.keywordsMax, 60);
+  assert.equal(p.metadata.keywordsMin, null);
+  assert.equal(p.metadata.keywordsWarnAt, null);
+  assert.equal(p.metadata.titleMaxChars, null);
+  assert.equal(p.metadata.titleMinWords, null);
+  assert.equal(p.metadata.titleWarnChars, null);
+  assert.equal(p.metadata.filenameMaxChars, null);
+  assert.equal(p.files.maxBytes, null);
+  assert.equal(p.files.maxBytesByExtension[".jpg"], 25 * 1024 ** 2);
+  assert.equal(p.files.maxBytesByExtension[".jpg"], 26214400);
+  assert.equal(p.files.maxBytesByExtension[".eps"], undefined);
+  assert.equal(p.files.maxBytesByExtension[".zip"], undefined);
+  assert.equal(p.files.image.minMegapixels, null);
+  assert.equal(p.files.image.maxMegapixels, null);
+  assert.equal(p.files.image.minShortestSide, null);
+  assert.equal(p.files.image.maxSide, null);
+  assert.equal(p.lastVerified, "2026-12-12");
+
+  const officialUploading = "https://www.vectorstock.com/faq/uploading-guidelines-281122";
+  const approvalTimelines = "https://www.vectorstock.com/faq/approval-timelines-281125";
+  assert.ok(p.sources.some((s) => s.url === officialUploading && s.verified === p.lastVerified));
+  assert.ok(p.sources.some((s) => s.url === approvalTimelines && s.verified === p.lastVerified));
+  assert.ok(p.sources.every((s) => s.url.startsWith("https://") && s.label && s.verified));
+
+  const notes = p.notes.join("\n").toLowerCase();
+  for (const required of [
+    "eps",
+    "vector",
+    "raster",
+    "outlines",
+    "preview format to none",
+    "rgb jpeg",
+    "1,000 pixels",
+    "same base filename",
+    "150 mb",
+    "25 mb",
+    "category",
+    "ai",
+  ]) {
+    assert.ok(notes.includes(required.toLowerCase()), `expected notes to mention ${required}`);
+  }
+});
+
+test("VectorStock valid example batch passes", () => {
+  const dir = join(root, "examples", "vectorstock-valid");
+  const result = checkBatch({ dir, platform: "vectorstock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0, JSON.stringify(result.findings));
+  assert.equal(result.rowsChecked, 2);
+  assert.equal(result.filesChecked, 2);
+});
+
+test("VectorStock invalid example batch fails with verified checks", () => {
+  const dir = join(root, "examples", "vectorstock-invalid");
+  const result = checkBatch({ dir, platform: "vectorstock" });
+  assert.equal(result.ok, false);
+  const ids = ruleIds(result);
+  for (const id of ["title-empty", "keywords-too-many", "category-empty"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
+test("VectorStock JPEG preview size cap is enforced", () => {
+  const cap = 25 * 1024 ** 2;
+  const dir = batch({
+    "a.jpg": Buffer.alloc(cap + 1),
+    "metadata.csv": 'Filename,Title,Keywords,Category\na.jpg,Orange square vector illustration,"orange,square,vector",Abstract\n',
+  });
+  const result = checkBatch({ dir, platform: "vectorstock" });
+  const finding = result.findings.find((f) => f.ruleId === "file-too-large");
+  assert.ok(finding, JSON.stringify(result.findings));
+  assert.equal(finding.severity, "error");
+  assert.match(finding.message, new RegExp(String(cap + 1)));
+});
+
+test("VectorStock rejects non-EPS artwork and non-JPEG previews", () => {
+  const dir = batch({
+    "a.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000"/></svg>',
+    "a.png": encodePng(1000, 1000, () => [255, 255, 255, 255]),
+    "metadata.csv": 'Filename,Title,Keywords,Category\na.svg,Orange square vector illustration,"orange,square,vector",Abstract\na.png,Orange square vector illustration,"orange,square,vector",Abstract\n',
+  });
+  const result = checkBatch({ dir, platform: "vectorstock" });
+  const extensionFindings = result.findings.filter((f) => f.ruleId === "file-extension");
+  assert.equal(extensionFindings.length, 2, JSON.stringify(result.findings));
+  assert.ok(extensionFindings.some((f) => f.file === "a.svg"));
+  assert.ok(extensionFindings.some((f) => f.file === "a.png"));
+});
+
 test("Alamy profile carries the official photo, vector and tag limits", () => {
   const p = loadProfile("alamy");
   assert.deepEqual(p.csv.headers, ["Filename", "Caption", "Tags"]);
