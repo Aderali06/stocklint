@@ -1,0 +1,70 @@
+{
+  "csv": {
+    "categoryField": "Category",
+    "filenameField": "Filename",
+    "filenameIncludesExtension": true,
+    "headers": ["Filename", "Title", "Keywords", "Category"],
+    "keywordsField": "Keywords",
+    "maxBytes": null,
+    "maxRows": null,
+    "optionalHeaders": [],
+    "titleField": "Title"
+  },
+  "files": {
+    "extensions": [".eps", ".jpg"],
+    "image": {
+      "maxMegapixels": null,
+      "maxSide": null,
+      "megapixelExtensions": [".jpg"],
+      "minMegapixels": null,
+      "minShortestSide": null
+    },
+    "maxBytes": null,
+    "maxBytesByExtension": {
+      ".jpg": 26214400
+    }
+  },
+  "id": "vectorstock",
+  "lastVerified": "2026-12-12",
+  "metadata": {
+    "categoryRequired": true,
+    "filenameMaxChars": null,
+    "keywordsMax": 60,
+    "keywordsMin": null,
+    "keywordsWarnAt": null,
+    "titleMaxChars": null,
+    "titleMinWords": null,
+    "titleWarnChars": null
+  },
+  "name": "VectorStock",
+  "notes": [
+    "Verified 2026-12-12 against VectorStock's official Uploading Guidelines. Artwork must be an EPS file; submitted artwork must remain vector-based; do not rasterise it. Convert text to outlines unless submitting an eligible Google Fonts template. In Adobe Illustrator EPS options, set the preview format to None. VectorStock also asks for clean vector paths, closed filled paths, organised layers, artwork inside the artboard, no stray points or unwanted paths, no objects outside it, no signatures or website references, no unused symbols, graphic styles, brushes or swatches, no excessive transparency, and no bitmap or rasterised artwork. StockLint checks EPS extension and size and warns if image dimensions cannot be read; it cannot inspect embedded raster, live text, fonts, vector paths, transparency, or EPS preview settings.",
+    "Companion preview: create a separate RGB JPEG preview that accurately shows the artwork; use high quality; make it at least 1,000 pixels wide or high (at least 1,000 px on the longest side); keep the artwork's proportions. StockLint checks JPEG dimensions when readable but cannot verify RGB colour mode, quality, accuracy, or minimum longest-side pixels.",
+    "FTP batches: give each EPS and its matching JPEG the same base filename, for example red-apple.eps and red-apple.jpg. Create one ZIP archive containing matching EPS and JPEG previews without subfolders; upload it directly to the base FTP directory; do not upload folders or zip each pair separately. StockLint checks matching files in an unzipped batch folder but does not verify matching base names, build the ZIP, or inspect ZIP contents or size.",
+    "Web uploader: package the EPS in a standard ZIP archive and upload the matching JPEG separately. Current website limits verified on VectorStock's official page: 150 MB for the ZIP and 25 MB for the JPEG preview. StockLint enforces the verified JPEG per-file cap for `.jpg` as 25 MiB; it cannot check a separately packaged ZIP or the 150 MB ZIP cap. The official page says MB without saying whether MiB or decimal megabytes are meant; StockLint follows this repository's binary MiB convention.",
+    "Metadata: StockLint uses its local Filename,Title,Keywords,Category CSV convention because the official uploading-guidelines page does not publish a CSV template; it does not reproduce VectorStock's web form. `Category` is required before submit on VectorStock; at least one category must be selected. StockLint checks that `Category` is non-empty, not that it belongs to a platform category list, because no official machine-readable category list was verified. `keywordsMax` 60 is verified from VectorStock Approval Timelines (\"up to 60 relevant keywords\"); keyword minimum, title character/description limits, filename limits, row caps, CSV size caps, megapixel limits, and other side-length limits are unset and not enforced.",
+    "AI declaration applies. For website uploads, identify any AI-generated content in the image details before saving changes. For FTP uploads, start both matching filenames with `vsai`, for example `vsai_red-apple.eps` and `vsai_red-apple.jpg`. VectorStock's artist agreement says AI-assisted or AI-generated Content must be flagged in accordance with upload guidelines. StockLint cannot detect whether artwork is AI-generated or whether the declaration was made, and it does not rename files with `vsai`."
+  ],
+  "sources": [
+    {
+      "label": "VectorStock Uploading Guidelines (official artist FAQ): EPS vector artwork, outlines, EPS preview None, RGB JPEG preview, size caps, FTP matching files, category, AI flagging",
+      "url": "https://www.vectorstock.com/faq/uploading-guidelines-281122",
+      "verified": "2026-12-12"
+    },
+    {
+      "label": "VectorStock Approval Timelines (official artist FAQ): accurate titles and categories, up to 60 relevant keywords, AI checkbox or vsai FTP flag",
+      "url": "https://www.vectorstock.com/faq/approval-timelines-281125",
+      "verified": "2026-12-12"
+    },
+    {
+      "label": "VectorStock Basic Upload Rules (official artist FAQ): vector-only EPS artwork, no bitmap images, trademarks and signatures removed",
+      "url": "https://www.vectorstock.com/faq/basic-upload-rules-281126",
+      "verified": "2026-12-12"
+    },
+    {
+      "label": "VectorStock Artist Agreement (official): AI-assisted or AI-generated Content must be flagged in accordance with upload guidelines",
+      "url": "https://www.vectorstock.com/faq/vectorstock-artist-agreement-281131",
+      "verified": "2026-12-12"
+    }
+  ]
+}
