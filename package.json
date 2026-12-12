@@ -43,7 +43,7 @@
     "test": "node --test"
   },
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
     "mcpName": "io.github.Aderali06/stocklint",
   "repository": {
     "type": "git",
