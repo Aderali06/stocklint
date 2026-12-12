@@ -10,7 +10,7 @@ const cli = (...args) => spawnSync("node", [join(root, "bin", "stocklint.js"), .
 test("CLI --help and --version exit 0", () => {
   assert.equal(cli("--help").status, 0);
   assert.match(cli("--help").stdout, /stocklint check/);
-  assert.equal(cli("--version").stdout.trim(), "0.2.0");
+  assert.equal(cli("--version").stdout.trim(), "0.3.0");
 });
 
 test("CLI check valid example exits 0, invalid exits 1", () => {
