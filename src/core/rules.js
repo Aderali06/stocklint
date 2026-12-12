@@ -23,6 +23,7 @@ export const RULES = [
   { id: "keywords-duplicate", severity: "warning", description: "Keyword list contains duplicates (case-insensitive)." },
   { id: "keywords-empty-entry", severity: "warning", description: "Keyword list contains an empty entry, usually a double comma." },
   { id: "category-empty", severity: "error", description: "A required category or content type field is empty." },
+  { id: "category-unknown", severity: "warning", description: "Category id is not in the platform's published category list." },
   { id: "file-extension", severity: "error", description: "File extension is not accepted by the platform profile." },
   { id: "file-too-large", severity: "error", description: "File is larger than the platform size cap." },
   { id: "image-unreadable", severity: "warning", description: "Image dimensions could not be read from the file header." },

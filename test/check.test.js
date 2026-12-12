@@ -312,3 +312,21 @@ test("Shutterstock limits match the official pages", () => {
   assert.equal(p.lastVerified, "2026-12-11");
   assert.ok(p.sources.some((s) => s.url.startsWith("https://submit.shutterstock.com/help/")));
 });
+
+test("Adobe category id outside the published list warns", () => {
+  const bad = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\na.jpg,A photo,"sun,sky",99,\n',
+  });
+  const finding = checkBatch({ dir: bad, platform: "adobe-stock" }).findings.find((f) => f.ruleId === "category-unknown");
+  assert.ok(finding, "expected category-unknown finding");
+  assert.equal(finding.severity, "warning");
+  assert.match(finding.message, /99/);
+
+  const valid = batch({
+    "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Title,Keywords,Category,Releases\na.jpg,A photo,"sun,sky",8,\n',
+  });
+  const ids = ruleIds(checkBatch({ dir: valid, platform: "adobe-stock" }));
+  assert.ok(!ids.includes("category-unknown"), ids.join(","));
+});
