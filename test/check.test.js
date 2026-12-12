@@ -394,6 +394,8 @@ test("Alamy example batches: valid passes and invalid fails", () => {
   for (const id of ["title-empty", "keywords-too-few", "keywords-too-many", "image-megapixels", "file-extension"]) {
     assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
   }
+});
+
 test("Envato Elements profile carries the verified limits", () => {
   const p = loadProfile("envato-elements");
   assert.equal(p.id, "envato-elements");
