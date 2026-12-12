@@ -263,6 +263,37 @@ test("Vecteezy example batch with the optional License column passes", () => {
   assert.equal(result.findings.length, 0);
 });
 
+test("Dreamstime profile carries the official template headers and limits", () => {
+  const p = loadProfile("dreamstime");
+  assert.deepEqual(p.csv.headers, [
+    "Filename", "Image Name", "Description",
+    "Category 1", "Category 2", "Category 3",
+    "keywords", "Free", "W-EL", "P-EL", "SR-EL", "SR-Price",
+    "Editorial", "MR doc Ids",
+  ]);
+  assert.equal(p.files.image.minMegapixels, 3);
+  assert.equal(p.files.image.maxMegapixels, 70);
+  assert.equal(p.files.maxBytes, 1024 ** 3);
+  assert.equal(p.categories["165"], "Abstract -> Planetarium");
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://www.dreamstime.com/upload-csv-tutorial")));
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://www.dreamstime.com/faqs-detail-2")));
+});
+
+test("Dreamstime batch with official template headers passes", () => {
+  const dir = batch({
+    "dream.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'Filename,Image Name,Description,Category 1,Category 2,Category 3,keywords,Free,W-EL,P-EL,SR-EL,SR-Price,Editorial,MR doc Ids\n'
+      + 'dream.jpg,A dream start,A dreamy description,165,0,0,"test1,test2,test3",1,0,0,0,0,0,\n',
+  });
+  const result = checkBatch({ dir, platform: "dreamstime" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  const wrong = batch({
+    "dream.jpg": jpegFixture({ width: 3000, height: 2000 }),
+    "metadata.csv": 'File,Title,Keywords\ndream.jpg,Hi,"a,b"\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "dreamstime" })).includes("csv-headers"));
+});
+
 test("Shutterstock example batch with a video placeholder passes", () => {
   const result = checkBatch({ dir: join(root, "examples", "shutterstock"), platform: "shutterstock" });
   assert.equal(result.ok, true, JSON.stringify(result.findings));
