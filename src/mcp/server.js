@@ -43,7 +43,7 @@ export function handleMessage(message) {
       return reply({
         protocolVersion: params?.protocolVersion || "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "stocklint", version: "0.2.0" },
+        serverInfo: { name: "stocklint", version: "0.3.0" },
       });
     }
     if (method === "notifications/initialized" || method?.startsWith("notifications/")) return null;
