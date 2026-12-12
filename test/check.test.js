@@ -48,6 +48,29 @@ test("keyword-list titles need at least three single-word entries and a strict m
   }
 });
 
+test("keyword stem duplicates warn, distinct words do not", () => {
+  const stemCases = [
+    ["sunset,ocean,sunsets", true],
+    ["tree,forest,trees,leaf", true],
+    ["story,book,stories", true],
+    ["glass,wine,glasses", true],
+    ["ocean,sun,horizon", false],
+    ["sun,sunset,horizon", false],
+    ["sun,sun", false], // exact duplicate is the keywords-duplicate rule's job
+  ];
+  for (const [keywords, expected] of stemCases) {
+    const dir = batch({
+      "a.jpg": jpegFixture({ width: 3000, height: 2000 }),
+      "metadata.csv": `Filename,Title,Keywords,Category,Releases\na.jpg,Beach at sunset,\"${keywords}\",8,\\n`,
+    });
+    const result = checkBatch({ dir, platform: "adobe-stock" });
+    const findings = result.findings.filter((f) => f.ruleId === "keywords-stem-duplicate");
+    assert.equal(findings.length > 0, expected, keywords);
+    if (expected) assert.equal(findings[0].severity, "warning", keywords);
+    assert.equal(result.ok, true, keywords);
+  }
+});
+
 test("Adobe metadata and file rules fire", () => {
   const dir = batch({
     "a.jpg": jpegFixture({ width: 100, height: 100, gps: true }),

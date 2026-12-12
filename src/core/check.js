@@ -238,6 +238,28 @@ function checkKeywords(record, profile, label, add) {
       `Duplicate keywords: ${[...new Set(dupes)].join(", ")}.`, dupes.length,
       "Keep each keyword once.");
   }
+  const stemOf = (kw) => {
+    const s = kw.toLowerCase();
+    if (s.length > 4 && s.endsWith("ies")) return s.slice(0, -3) + "y";
+    if (s.length > 3 && (s.endsWith("ses") || s.endsWith("xes") || s.endsWith("zes") ||
+        s.endsWith("ches") || s.endsWith("shes") || s.endsWith("oes"))) return s.slice(0, -2);
+    if (s.length > 2 && s.endsWith("s") && !s.endsWith("ss")) return s.slice(0, -1);
+    return s;
+  };
+  const stemGroups = new Map();
+  for (const kw of keywords) {
+    const stem = stemOf(kw);
+    let group = stemGroups.get(stem);
+    if (!group) { group = new Set(); stemGroups.set(stem, group); }
+    group.add(kw);
+  }
+  const stemDupes = [...stemGroups.values()].filter((group) => group.size > 1);
+  if (stemDupes.length) {
+    const listed = stemDupes.map((group) => [...group].join("/")).join(", ");
+    add("keywords-stem-duplicate", "warning", label,
+      `Keyword stem duplicates: ${listed}.`, stemDupes.length,
+      "Use each word once; keep either the singular or the plural form, not both.");
+  }
   if (profile.metadata.keywordsMin && keywords.length < profile.metadata.keywordsMin) {
     add("keywords-too-few", "error", label,
       `${keywords.length} keywords; the minimum is ${profile.metadata.keywordsMin}.`,

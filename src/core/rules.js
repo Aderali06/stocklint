@@ -21,6 +21,7 @@ export const RULES = [
   { id: "keywords-too-many", severity: "error", description: "Keyword count exceeds the platform maximum." },
   { id: "keywords-near-limit", severity: "warning", description: "Keyword count is in a zone where platform sources disagree." },
   { id: "keywords-duplicate", severity: "warning", description: "Keyword list contains duplicates (case-insensitive)." },
+  { id: "keywords-stem-duplicate", severity: "warning", description: "Keyword list repeats a word stem (e.g. singular and plural forms of the same word)." },
   { id: "keywords-empty-entry", severity: "warning", description: "Keyword list contains an empty entry, usually a double comma." },
   { id: "category-empty", severity: "error", description: "A required category or content type field is empty." },
   { id: "category-unknown", severity: "warning", description: "Category id is not in the platform's published category list." },
