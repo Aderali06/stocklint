@@ -331,6 +331,71 @@ test("Adobe category id outside the published list warns", () => {
   assert.ok(!ids.includes("category-unknown"), ids.join(","));
 });
 
+test("Alamy profile carries the official photo, vector and tag limits", () => {
+  const p = loadProfile("alamy");
+  assert.deepEqual(p.csv.headers, ["Filename", "Caption", "Tags"]);
+  assert.equal(p.csv.titleField, "Caption");
+  assert.equal(p.csv.keywordsField, "Tags");
+  assert.deepEqual(p.files.extensions, [".jpg", ".jpeg", ".eps"]);
+  assert.equal(p.files.image.minMegapixels, 5.7);
+  assert.equal(p.metadata.keywordsMin, 5);
+  assert.equal(p.metadata.keywordsMax, 50);
+  assert.equal(p.lastVerified, "2026-12-12");
+  const notes = p.notes.join("\n");
+  assert.match(notes, /AI-generated/);
+  assert.match(notes, /IPTC Description becomes the caption/);
+  assert.match(notes, /supertags/);
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://www.alamy.com/help/contributor-uploading/")));
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://www.alamy.com/myupload/help/AIM-InstructionManual.pdf")));
+  assert.ok(p.sources.some((s) => s.url.startsWith("https://acontribhelp.wpengine.com/how-to-sell-vectors/")));
+});
+
+test("Alamy caption, tag range, megapixel floor and EPS-only vectors are enforced", () => {
+  const headers = "Filename,Caption,Tags";
+  const eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 1000 1000\nshowpage\n%%EOF\n";
+  const valid = batch({
+    "lake.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "flat-sun.eps": eps,
+    "metadata.csv": `${headers}\n`
+      + 'lake.jpg,A calm mountain lake at sunrise,"lake,sunrise,mountains,reflection,water,landscape,nature,morning,calm,scenic"\n'
+      + 'flat-sun.eps,Flat sun icon in warm tones,"sun,icon,flat,summer,weather,sunshine,warm,minimal,vector,illustration"\n',
+  });
+  const validResult = checkBatch({ dir: valid, platform: "alamy" });
+  assert.equal(validResult.ok, true, JSON.stringify(validResult.findings));
+  assert.equal(validResult.findings.length, 0);
+
+  const bad = batch({
+    "small.jpg": jpegFixture({ width: 100, height: 100 }),
+    "graphic.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"></svg>',
+    "metadata.csv": `${headers}\n`
+      + 'small.jpg,,"sun,field"\n'
+      + `graphic.svg,Flat sun graphic,"${Array.from({ length: 51 }, (_, i) => `tag${i + 1}`).join(",")}"\n`,
+  });
+  const ids = ruleIds(checkBatch({ dir: bad, platform: "alamy" }));
+  for (const id of ["title-empty", "keywords-too-few", "keywords-too-many", "image-megapixels", "file-extension"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+
+  const wrong = batch({
+    "a.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": 'Filename,Title,Keywords\na.jpg,A sunny field,"sun,field,grass,sky,summer"\n',
+  });
+  assert.ok(ruleIds(checkBatch({ dir: wrong, platform: "alamy" })).includes("csv-headers"));
+});
+
+test("Alamy example batches: valid passes and invalid fails", () => {
+  const valid = checkBatch({ dir: join(root, "examples", "alamy"), platform: "alamy" });
+  assert.equal(valid.ok, true, JSON.stringify(valid.findings));
+  assert.equal(valid.findings.length, 0);
+
+  const invalid = checkBatch({ dir: join(root, "examples", "alamy-invalid"), platform: "alamy" });
+  assert.equal(invalid.ok, false);
+  const ids = ruleIds(invalid);
+  for (const id of ["title-empty", "keywords-too-few", "keywords-too-many", "image-megapixels", "file-extension"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
 test("Envato Elements profile carries the verified limits", () => {
   const p = loadProfile("envato-elements");
   assert.equal(p.id, "envato-elements");
