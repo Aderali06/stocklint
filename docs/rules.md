@@ -25,6 +25,7 @@ Every finding has a rule id, severity, file, message, measured value, and fix hi
 | `keywords-duplicate` | warning | Keyword list contains duplicates (case-insensitive). |
 | `keywords-empty-entry` | warning | Keyword list contains an empty entry, usually a double comma. |
 | `category-empty` | error | A required category or content type field is empty. |
+| `category-unknown` | warning | Category id is not in the platform's published category list. |
 | `file-extension` | error | File extension is not accepted by the platform profile. |
 | `file-too-large` | error | File is larger than the platform size cap. |
 | `image-unreadable` | warning | Image dimensions could not be read from the file header. |

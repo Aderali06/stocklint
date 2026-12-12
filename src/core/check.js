@@ -170,6 +170,14 @@ function checkCsv(csvFile, profile, assetByKey, add) {
           `Fill in ${profile.csv.categoryField} for this row.`);
       }
     }
+    if (profile.categories && profile.csv.categoryField) {
+      const raw = String(record[profile.csv.categoryField] ?? "").trim();
+      if (raw && !profile.categories[raw] && !profile.categories[raw.replace(/\.0+$/, "")]) {
+        add("category-unknown", "warning", label,
+          `Category "${raw}" is not in the published ${profile.name} category list.`, raw,
+          "Pick a category id from the platform's published category list.");
+      }
+    }
   }
   return records;
 }
