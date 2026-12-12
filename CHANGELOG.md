@@ -6,6 +6,10 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Alamy platform profile (#38). Ten platforms supported.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

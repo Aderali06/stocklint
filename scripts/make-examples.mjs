@@ -69,5 +69,52 @@ writeFileSync(join(shutterstockDir, "metadata.csv"),
   "Filename,Description,Keywords,Categories\n"
   + 'waves.mp4,"Colorful abstract waves moving slowly across the screen.","waves,abstract,colorful,motion,background,loop,digital",Abstract\n');
 
-console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy and examples/shutterstock");
+// Minimal JPEG header fixture (SOI + SOF0 + EOI) carrying the given
+// dimensions, like test/helpers.js. Example JPEGs are placeholders, not
+// real photos: the checker reads dimensions from the SOF0 segment.
+function jpegFixture({ width, height }) {
+  const sof = Buffer.alloc(2 + 2 + 1 + 2 + 2 + 1 + 3);
+  sof[0] = 0xff; sof[1] = 0xc0; sof.writeUInt16BE(sof.length - 2, 2);
+  sof[4] = 8; sof.writeUInt16BE(height, 5); sof.writeUInt16BE(width, 7); sof[9] = 1;
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), sof, Buffer.from([0xff, 0xd9])]);
+}
+
+// Alamy valid batch: a 4000x3000 photo JPEG (12 MP, above the profile's
+// 5.7 MP approximation of the over-17-MB-uncompressed rule), an EPS vector,
+// and the same-named companion JPEG that would carry the vector's IPTC
+// metadata on Alamy. The companion uses different dimensions so the batch
+// has no byte-identical duplicates.
+const alamyDir = join(root, "examples", "alamy");
+mkdirSync(alamyDir, { recursive: true });
+writeFileSync(join(alamyDir, "lake.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(alamyDir, "flat-sun.eps"), `%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 1000 1000
+0 0 1000 1000 rectfill
+showpage
+%%EOF
+`);
+writeFileSync(join(alamyDir, "flat-sun.jpg"), jpegFixture({ width: 3000, height: 2000 }));
+writeFileSync(join(alamyDir, "metadata.csv"),
+  "Filename,Caption,Tags\n"
+  + 'lake.jpg,"A calm mountain lake at sunrise with reflections in still water","lake,sunrise,mountains,reflection,water,landscape,nature,morning,calm,scenic"\n'
+  + 'flat-sun.eps,"Flat sun icon in warm yellow and orange tones on a plain background","sun,icon,flat,summer,weather,sunshine,warm,minimal,vector,illustration"\n'
+  + 'flat-sun.jpg,"Flat sun icon in warm yellow and orange tones on a plain background","sun,icon,flat,summer,weather,sunshine,warm,minimal,vector,illustration"\n');
+
+// Alamy invalid batch: a 100x100 JPEG (below the megapixel floor) with an
+// empty caption and only two tags, plus an SVG (Alamy vectors are EPS only)
+// carrying 51 tags, above the 50-tag maximum.
+const alamyInvalidDir = join(root, "examples", "alamy-invalid");
+mkdirSync(alamyInvalidDir, { recursive: true });
+writeFileSync(join(alamyInvalidDir, "small.jpg"), jpegFixture({ width: 100, height: 100 }));
+writeFileSync(join(alamyInvalidDir, "graphic.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <circle cx="500" cy="500" r="430" fill="#f5a623"/>
+</svg>
+`);
+writeFileSync(join(alamyInvalidDir, "metadata.csv"),
+  "Filename,Caption,Tags\n"
+  + 'small.jpg,,"sun,field"\n'
+  + `graphic.svg,"Flat sun graphic","${Array.from({ length: 51 }, (_, i) => `tag${i + 1}`).join(",")}"\n`);
+
+console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy, examples/shutterstock, examples/alamy and examples/alamy-invalid");
 console.log("Note: examples/shutterstock/waves.mp4 is a committed placeholder, generated with ffmpeg (see the comment above).");
+console.log("Note: examples/alamy/*.jpg and examples/alamy-invalid/small.jpg are minimal JPEG header fixtures carrying dimensions, not real photos.");
