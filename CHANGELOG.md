@@ -6,6 +6,11 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `keywords-stem-duplicate` rule: warns when keywords repeat a word stem,
+  e.g. `sunset` and `sunsets` (#7, lb1192176991-lab).
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

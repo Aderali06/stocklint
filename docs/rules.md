@@ -23,6 +23,7 @@ Every finding has a rule id, severity, file, message, measured value, and fix hi
 | `keywords-too-many` | error | Keyword count exceeds the platform maximum. |
 | `keywords-near-limit` | warning | Keyword count is in a zone where platform sources disagree. |
 | `keywords-duplicate` | warning | Keyword list contains duplicates (case-insensitive). |
+| `keywords-stem-duplicate` | warning | Keyword list repeats a word stem, e.g. `sunset` and `sunsets`. |
 | `keywords-empty-entry` | warning | Keyword list contains an empty entry, usually a double comma. |
 | `category-empty` | error | A required category or content type field is empty. |
 | `category-unknown` | warning | Category id is not in the platform's published category list. |
