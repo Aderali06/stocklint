@@ -6,6 +6,21 @@ All notable changes to StockLint are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- Pond5, Depositphotos, 123RF, and Dreamstime platform profiles
+  (#31 chenxiaokeng666-prog, #32 Phantom6Paradise7,
+  #33 and #36 lb1192176991-lab). Nine platforms supported.
+- Adobe Stock category ids recorded, with a warning on unknown
+  values (#37, lb1192176991-lab).
+
+### Changed
+
+- Vecteezy and Shutterstock limits verified from official pages
+  (#34, #35, lb1192176991-lab).
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
