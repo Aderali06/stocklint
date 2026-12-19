@@ -725,6 +725,14 @@ test("a Dreamstime batch with the official CSV headers passes", () => {
   assert.equal(result.findings.length, 0);
 });
 
+// The Adobe Stock example batch: the profile's CSV headers, a photo above
+// the megapixel floor and an SVG inside the artboard range.
+test("the Adobe Stock example batch passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "adobe-stock"), platform: "adobe-stock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
+
 test("keywords that share a word stem warn, distinct words do not", () => {
   const cases = [
     ["sunset,sunsets,beach,ocean,orange sky", "keywords-stem-duplicate"],

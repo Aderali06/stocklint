@@ -172,9 +172,26 @@ writeFileSync(join(storyblocksInvalidDir, "metadata.csv"),
   + 'skyline.jpg,"Aerial view of a city skyline at night with brightly lit office towers, busy streets below and a calm river reflecting the colorful city lights","A city skyline at night.","city,skyline,night,towers,lights,urban"\n'
   + 'traffic.avi,"Evening traffic moving along a wide city avenue","Cars driving along an avenue in the evening.","traffic,cars,city,evening,avenue"\n');
 
-console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy, examples/shutterstock, examples/alamy, examples/alamy-invalid, examples/wirestock-valid, examples/wirestock-invalid, examples/storyblocks-valid and examples/storyblocks-invalid");
+// Adobe Stock batch: a 4000x3000 photo JPEG (12 MP, above the 4 MP floor)
+// and a 5000x5000 SVG vector (25 MP artboard, inside the 15-65 MP range),
+// with the Adobe Stock profile's CSV headers.
+const adobeStockDir = join(root, "examples", "adobe-stock");
+mkdirSync(adobeStockDir, { recursive: true });
+writeFileSync(join(adobeStockDir, "mountain-lake.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(adobeStockDir, "flat-moon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="5000" viewBox="0 0 5000 5000">
+  <rect width="5000" height="5000" fill="#1e3c78"/>
+  <circle cx="2300" cy="2500" r="1200" fill="#f8c04a"/>
+  <circle cx="2900" cy="2100" r="1050" fill="#1e3c78"/>
+</svg>
+`);
+writeFileSync(join(adobeStockDir, "metadata.csv"),
+  "Filename,Title,Keywords,Category,Releases\n"
+  + 'mountain-lake.jpg,Calm mountain lake at sunrise with pine forest,"lake,sunrise,mountains,pine forest,reflection,water,landscape,nature,morning,calm",11,\n'
+  + 'flat-moon.svg,Flat crescent moon icon on dark blue background,"moon,crescent,icon,flat,night,sleep,vector,illustration,sky,minimal",8,\n');
+
+console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy, examples/shutterstock, examples/alamy, examples/alamy-invalid, examples/wirestock-valid, examples/wirestock-invalid, examples/storyblocks-valid, examples/storyblocks-invalid and examples/adobe-stock");
 console.log("Note: examples/shutterstock/waves.mp4 and examples/storyblocks-valid/city-lights.mov are committed placeholders, generated with ffmpeg (see the comments above).");
-console.log("Note: examples/alamy/*.jpg, examples/alamy-invalid/small.jpg and examples/wirestock-*/*.jpg and examples/storyblocks-invalid/skyline.jpg are minimal JPEG header fixtures carrying dimensions, not real photos.");
+console.log("Note: examples/alamy/*.jpg, examples/alamy-invalid/small.jpg and examples/wirestock-*/*.jpg and examples/storyblocks-invalid/skyline.jpg and examples/adobe-stock/mountain-lake.jpg are minimal JPEG header fixtures carrying dimensions, not real photos.");
 
 // Dreamstime batch: an opaque PNG (Dreamstime measures megapixels for JPG/JPEG
 // only) and the CSV headers of the official Image spreadsheet template, with
