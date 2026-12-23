@@ -172,9 +172,92 @@ writeFileSync(join(storyblocksInvalidDir, "metadata.csv"),
   + 'skyline.jpg,"Aerial view of a city skyline at night with brightly lit office towers, busy streets below and a calm river reflecting the colorful city lights","A city skyline at night.","city,skyline,night,towers,lights,urban"\n'
   + 'traffic.avi,"Evening traffic moving along a wide city avenue","Cars driving along an avenue in the evening.","traffic,cars,city,evening,avenue"\n');
 
-console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy, examples/shutterstock, examples/alamy, examples/alamy-invalid, examples/wirestock-valid, examples/wirestock-invalid, examples/storyblocks-valid and examples/storyblocks-invalid");
+// rawpixel valid batch: a photo JPEG and an opaque PNG icon. rawpixel
+// publishes no contributor limits, so nothing numeric is enforced; the batch
+// only needs coherent CSV metadata.
+const rawpixelDir = join(root, "examples", "rawpixel-valid");
+mkdirSync(rawpixelDir, { recursive: true });
+writeFileSync(join(rawpixelDir, "forest.jpg"), jpegFixture({ width: 3000, height: 2000 }));
+writeFileSync(join(rawpixelDir, "leaf-icon.png"), encodePng(800, 800, (x, y) => {
+  const dx = x - 400, dy = y - 400;
+  return dx * dx + dy * dy <= 300 * 300 ? [46, 125, 50, 255] : [255, 255, 255, 255];
+}));
+writeFileSync(join(rawpixelDir, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + 'forest.jpg,"Sunlight filtering through a pine forest canopy","Tall pine trees in a quiet forest as morning light falls between the trunks.","forest,pine,trees,sunlight,morning,nature,canopy,green,outdoor,calm"\n'
+  + 'leaf-icon.png,"Green leaf icon on a plain white background","Simple flat leaf icon for nature and ecology themes.","leaf,icon,green,nature,ecology,plant,flat,minimal,vector,organic"\n');
+
+// rawpixel invalid batch: a GIF (not a common upload format and outside the
+// profile's conservative extension list), a row with an empty title and a
+// row with duplicate keywords.
+const rawpixelInvalidDir = join(root, "examples", "rawpixel-invalid");
+mkdirSync(rawpixelInvalidDir, { recursive: true });
+writeFileSync(join(rawpixelInvalidDir, "meadow.jpg"), jpegFixture({ width: 3000, height: 2000 }));
+writeFileSync(join(rawpixelInvalidDir, "spinner.gif"), Buffer.from("GIF89a"));
+writeFileSync(join(rawpixelInvalidDir, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + 'meadow.jpg,,"A wide green meadow in spring.","meadow,grass,spring"\n'
+  + 'spinner.gif,"Animated loading spinner","A small animated spinner for interfaces.","spinner,loading,spinner,animation"\n');
+
+// Adobe Stock batch: a 4000x3000 photo JPEG (12 MP, above the 4 MP floor)
+// and a 5000x5000 SVG vector (25 MP artboard, inside the 15-65 MP range),
+// with the Adobe Stock profile's CSV headers.
+const adobeStockDir = join(root, "examples", "adobe-stock");
+mkdirSync(adobeStockDir, { recursive: true });
+writeFileSync(join(adobeStockDir, "mountain-lake.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(adobeStockDir, "flat-moon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="5000" viewBox="0 0 5000 5000">
+  <rect width="5000" height="5000" fill="#1e3c78"/>
+  <circle cx="2300" cy="2500" r="1200" fill="#f8c04a"/>
+  <circle cx="2900" cy="2100" r="1050" fill="#1e3c78"/>
+</svg>
+`);
+writeFileSync(join(adobeStockDir, "metadata.csv"),
+  "Filename,Title,Keywords,Category,Releases\n"
+  + 'mountain-lake.jpg,Calm mountain lake at sunrise with pine forest,"lake,sunrise,mountains,pine forest,reflection,water,landscape,nature,morning,calm",11,\n'
+  + 'flat-moon.svg,Flat crescent moon icon on dark blue background,"moon,crescent,icon,flat,night,sleep,vector,illustration,sky,minimal",8,\n');
+
+// Freepik batch: two 4000x3000 photo JPEGs (inside the 2,000-10,000 px per
+// side that Freepik asks for) and a semicolon-delimited CSV with commas
+// between keywords. The first row shows the optional Prompt and Model columns
+// for an AI-generated image; the second leaves them empty.
+const freepikDir = join(root, "examples", "freepik");
+mkdirSync(freepikDir, { recursive: true });
+writeFileSync(join(freepikDir, "paper-boats.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(freepikDir, "wheat-field.jpg"), jpegFixture({ width: 4200, height: 2800 }));
+writeFileSync(join(freepikDir, "metadata.csv"),
+  "File name;Title;Keywords;Prompt;Model\n"
+  + 'paper-boats.jpg;Colorful paper boats floating on calm blue water;"paper boat,origami,water,colorful,toy,blue,floating,craft,childhood,calm";"Colorful origami boats on calm blue water, soft morning light";Example Model\n'
+  + 'wheat-field.jpg;Golden wheat field under a clear summer sky;"wheat,field,summer,agriculture,farm,golden,harvest,rural,landscape,sky";;\n');
+
+// PIXTA valid batch: a 4000x3000 photo JPEG (combined width+height 7000,
+// inside PIXTA's 1301-35000 range) and a 1000x1000 PNG with alpha
+// transparency, with titles inside the 100-character cap.
+const pixtaDir = join(root, "examples", "pixta-valid");
+mkdirSync(pixtaDir, { recursive: true });
+writeFileSync(join(pixtaDir, "kyoto-street.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(pixtaDir, "leaf-icon.png"), encodePng(1000, 1000, (x, y) => {
+  const dx = x - 500, dy = y - 500;
+  return dx * dx + dy * dy <= 400 * 400 ? [46, 125, 50, 255] : [0, 0, 0, 0];
+}));
+writeFileSync(join(pixtaDir, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + 'kyoto-street.jpg,"Quiet Kyoto street with wooden machiya houses in soft morning light","A narrow street in Kyoto lined with traditional wooden houses.",\"kyoto,street,machiya,japan,morning,travel,traditional,wooden,quiet,alley\"\n'
+  + 'leaf-icon.png,"Green leaf icon with transparent background","Simple flat leaf icon for nature and ecology themes.",\"leaf,icon,green,nature,ecology,plant,flat,minimal,transparent,organic\"\n');
+
+// PIXTA invalid batch: a GIF (PIXTA registers JPEG, PNG and EPS only), a
+// title over the 100-character cap and a row with duplicate keywords.
+const pixtaInvalidDir = join(root, "examples", "pixta-invalid");
+mkdirSync(pixtaInvalidDir, { recursive: true });
+writeFileSync(join(pixtaInvalidDir, "harbor.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(pixtaInvalidDir, "spinner.gif"), Buffer.from("GIF89a"));
+writeFileSync(join(pixtaInvalidDir, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + 'harbor.jpg,"Fishing boats resting in a calm harbor at dawn with mountains behind them and soft golden light over the water","Boats in a harbor at dawn.",\"harbor,boats,dawn,water,calm\"\n'
+  + 'spinner.gif,"Animated loading spinner","A small animated spinner for interfaces.",\"spinner,loading,spinner,animation\"\n');
+
+console.log("Examples written to examples/valid, examples/invalid, examples/miricanvas, examples/vecteezy, examples/shutterstock, examples/alamy, examples/alamy-invalid, examples/wirestock-valid, examples/wirestock-invalid, examples/storyblocks-valid, examples/storyblocks-invalid and examples/adobe-stock, examples/rawpixel-valid, examples/rawpixel-invalid, examples/freepik, examples/pixta-valid, examples/pixta-invalid");
 console.log("Note: examples/shutterstock/waves.mp4 and examples/storyblocks-valid/city-lights.mov are committed placeholders, generated with ffmpeg (see the comments above).");
-console.log("Note: examples/alamy/*.jpg, examples/alamy-invalid/small.jpg and examples/wirestock-*/*.jpg and examples/storyblocks-invalid/skyline.jpg are minimal JPEG header fixtures carrying dimensions, not real photos.");
+console.log("Note: examples/alamy/*.jpg, examples/alamy-invalid/small.jpg and examples/wirestock-*/*.jpg and examples/storyblocks-invalid/skyline.jpg and examples/adobe-stock/mountain-lake.jpg and examples/freepik/*.jpg are minimal JPEG header fixtures carrying dimensions, not real photos.");
 
 // Dreamstime batch: an opaque PNG (Dreamstime measures megapixels for JPG/JPEG
 // only) and the CSV headers of the official Image spreadsheet template, with

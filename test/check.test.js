@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -725,6 +725,27 @@ test("a Dreamstime batch with the official CSV headers passes", () => {
   assert.equal(result.findings.length, 0);
 });
 
+// The Adobe Stock example batch: the profile's CSV headers, a photo above
+// the megapixel floor and an SVG inside the artboard range.
+test("the Adobe Stock example batch passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "adobe-stock"), platform: "adobe-stock" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0);
+});
+
+// The Freepik example batch: a semicolon-delimited CSV with the profile's
+// headers, one row with Prompt and Model filled in and one without.
+test("the Freepik example batch passes", () => {
+  const dir = join(root, "examples", "freepik");
+  const [header] = readFileSync(join(dir, "metadata.csv"), "utf8").split(/\r?\n/);
+  assert.equal(header, "File name;Title;Keywords;Prompt;Model");
+  const result = checkBatch({ dir, platform: "freepik" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0, JSON.stringify(result.findings));
+  assert.equal(result.rowsChecked, 2);
+  assert.equal(result.filesChecked, 2);
+});
+
 test("keywords that share a word stem warn, distinct words do not", () => {
   const cases = [
     ["sunset,sunsets,beach,ocean,orange sky", "keywords-stem-duplicate"],
@@ -803,4 +824,119 @@ test("keyword stems cover s-ending singulars, silent-e verbs and consonant-y pas
       assert.ok(!ids.includes("keywords-stem-duplicate"), `${keywords}: unexpected ${expected}`);
     }
   }
+});
+
+test("rawpixel profile leaves every limit null and cites official pages", () => {
+  const p = loadProfile("rawpixel");
+  assert.equal(p.id, "rawpixel");
+  assert.equal(p.name, "rawpixel");
+  assert.deepEqual([...p.files.extensions].sort(), [".jpeg", ".jpg", ".mov", ".mp4", ".png"]);
+  assert.deepEqual(p.csv.headers, ["Filename", "Title", "Description", "Keywords"]);
+  assert.equal(p.csv.categoryField, null);
+  assert.equal(p.metadata.categoryRequired, false);
+  // rawpixel publishes no contributor limits, so every limit stays null
+  // rather than being guessed.
+  for (const key of ["keywordsMin", "keywordsMax", "keywordsWarnAt", "titleMaxChars", "titleMinWords", "titleWarnChars", "filenameMaxChars"]) {
+    assert.equal(p.metadata[key], null, key);
+  }
+  assert.equal(p.files.maxBytes, null);
+  assert.deepEqual(p.files.maxBytesByExtension, {});
+  assert.equal(p.files.image.minMegapixels, null);
+  assert.equal(p.files.image.maxMegapixels, null);
+  assert.equal(p.files.image.maxSide, null);
+  assert.equal(p.files.image.minShortestSide, null);
+  assert.equal(p.csv.maxBytes, null);
+  assert.equal(p.csv.maxRows, null);
+  assert.equal(p.lastVerified, "2026-12-20");
+
+  assert.ok(p.sources.length >= 3);
+  assert.ok(p.sources.every((s) => s.url.startsWith("https://www.rawpixel.com/") && s.label && s.verified === p.lastVerified));
+  assert.ok(p.sources.some((s) => s.url === "https://www.rawpixel.com/about"));
+  assert.ok(p.sources.some((s) => s.url === "https://www.rawpixel.com/join-us"));
+
+  const notes = p.notes.join("\n").toLowerCase();
+  for (const required of ["in-house", "no contributor", "user content", "null"]) {
+    assert.ok(notes.includes(required), `expected notes to mention ${required}`);
+  }
+});
+
+test("rawpixel valid example batch passes", () => {
+  const dir = join(root, "examples", "rawpixel-valid");
+  const result = checkBatch({ dir, platform: "rawpixel" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0, JSON.stringify(result.findings));
+  assert.equal(result.rowsChecked, 2);
+  assert.equal(result.filesChecked, 2);
+});
+
+test("rawpixel invalid example batch fails with generic checks only", () => {
+  const dir = join(root, "examples", "rawpixel-invalid");
+  const result = checkBatch({ dir, platform: "rawpixel" });
+  assert.equal(result.ok, false);
+  const ids = ruleIds(result);
+  for (const id of ["title-empty", "keywords-duplicate", "file-extension"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+  const extensionFiles = result.findings.filter((f) => f.ruleId === "file-extension").map((f) => f.file);
+  assert.deepEqual(extensionFiles, ["spinner.gif"]);
+  // No numeric limit is verified for rawpixel, so no numeric rule may fire.
+  for (const id of ["image-megapixels", "keywords-too-few", "keywords-too-many", "title-too-long", "file-too-large"]) {
+    assert.ok(!ids.includes(id), `unexpected ${id}`);
+  }
+});
+
+test("pixta profile enforces verified limits and cites official pages", () => {
+  const p = loadProfile("pixta");
+  assert.equal(p.id, "pixta");
+  assert.equal(p.name, "PIXTA");
+  assert.deepEqual([...p.files.extensions].sort(), [".eps", ".jpeg", ".jpg", ".png"]);
+  assert.deepEqual(p.csv.headers, ["Filename", "Title", "Description", "Keywords"]);
+  assert.equal(p.csv.categoryField, null);
+  assert.equal(p.metadata.categoryRequired, false);
+  // Verified on PIXTA's official pages: 100-character title, keywords
+  // required with no published maximum.
+  assert.equal(p.metadata.titleMaxChars, 100);
+  assert.equal(p.metadata.keywordsMin, 1);
+  assert.equal(p.metadata.keywordsMax, null);
+  // JPEG 50MB, PNG/EPS 30MB per image.
+  assert.equal(p.files.maxBytes, null);
+  assert.deepEqual(p.files.maxBytesByExtension, {
+    ".jpg": 52428800, ".jpeg": 52428800, ".png": 31457280, ".eps": 31457280,
+  });
+  // The combined width+height rule (1301-35000px) cannot be expressed as a
+  // megapixel or side limit, so dimensions stay null.
+  assert.equal(p.files.image.minMegapixels, null);
+  assert.equal(p.files.image.maxMegapixels, null);
+  assert.equal(p.files.image.maxSide, null);
+  assert.equal(p.files.image.minShortestSide, null);
+  assert.equal(p.lastVerified, "2026-12-23");
+
+  assert.ok(p.sources.length >= 3);
+  assert.ok(p.sources.every((s) => s.url.startsWith("https://www.pixtastock.com/") && s.label && s.verified === p.lastVerified));
+
+  const notes = p.notes.join("\n").toLowerCase();
+  for (const required of ["1301", "35000", "50mb", "30mb", "100 characters", "iptc"]) {
+    assert.ok(notes.includes(required), `expected notes to mention ${required}`);
+  }
+});
+
+test("pixta valid example batch passes", () => {
+  const dir = join(root, "examples", "pixta-valid");
+  const result = checkBatch({ dir, platform: "pixta" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0, JSON.stringify(result.findings));
+  assert.equal(result.rowsChecked, 2);
+  assert.equal(result.filesChecked, 2);
+});
+
+test("pixta invalid example batch fails on extension, title and duplicates", () => {
+  const dir = join(root, "examples", "pixta-invalid");
+  const result = checkBatch({ dir, platform: "pixta" });
+  assert.equal(result.ok, false);
+  const ids = ruleIds(result);
+  for (const id of ["title-too-long", "keywords-duplicate", "file-extension"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+  const extensionFiles = result.findings.filter((f) => f.ruleId === "file-extension").map((f) => f.file);
+  assert.deepEqual(extensionFiles, ["spinner.gif"]);
 });

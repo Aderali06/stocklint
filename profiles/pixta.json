@@ -1,0 +1,79 @@
+{
+  "id": "pixta",
+  "name": "PIXTA",
+  "lastVerified": "2026-12-23",
+  "csv": {
+    "categoryField": null,
+    "filenameField": "Filename",
+    "filenameIncludesExtension": true,
+    "headers": [
+      "Filename",
+      "Title",
+      "Description",
+      "Keywords"
+    ],
+    "keywordsField": "Keywords",
+    "maxBytes": null,
+    "maxRows": null,
+    "optionalHeaders": [],
+    "titleField": "Title"
+  },
+  "metadata": {
+    "categoryRequired": false,
+    "filenameMaxChars": null,
+    "keywordsMax": null,
+    "keywordsMin": 1,
+    "keywordsWarnAt": null,
+    "titleMaxChars": 100,
+    "titleMinWords": null,
+    "titleWarnChars": null
+  },
+  "files": {
+    "extensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".eps"
+    ],
+    "image": {
+      "maxMegapixels": null,
+      "maxSide": null,
+      "megapixelExtensions": [],
+      "minMegapixels": null,
+      "minShortestSide": null
+    },
+    "maxBytes": null,
+    "maxBytesByExtension": {
+      ".eps": 31457280,
+      ".jpeg": 52428800,
+      ".jpg": 52428800,
+      ".png": 31457280
+    }
+  },
+  "notes": [
+    "Scope: PIXTA photos and illustrations. Footage has its own contributor examination and requirements and is out of scope, so video extensions are not in this profile.",
+    "Formats and file size, verified 2026-12-23 against PIXTA's official Photo and Illustration Guidelines: registered contents are JPEG, with vector (EPS) and PNG uploads also possible since January 2013; JPEG data must be 50MB or less and PNG/EPS data 30MB or less per image. StockLint enforces those caps per extension (.jpeg is treated as JPEG).",
+    "Dimensions: PIXTA requires the combined height and width to be at least 1301 pixels and at most 35000 pixels, and only RGB color mode is supported (CMYK is not). StockLint profiles cannot express a combined width-plus-height rule, so the image dimension limits stay null and neither rule is enforced; a valid example batch still uses dimensions inside the combined range.",
+    "Metadata, verified 2026-12-23 against PIXTA's official Upload & Submit procedure: title is required and limited to 100 characters, keywords are required (comma-separated, in order of importance; no maximum is published on that page, so keywordsMax stays null rather than guessed), and the optional comment is limited to 250 words. StockLint enforces the 100-character title cap and requires at least one keyword; it does not enforce the comment word limit.",
+    "CSV: PIXTA does not publish a metadata CSV template for photos and illustrations; contributors enter title, keywords and comments on the submit page or embed them as IPTC in the JPEG (IPTC in PNG/EPS is not shown on the edit screen). This profile therefore uses StockLint's local Filename,Title,Description,Keywords convention, with Description standing in for the optional comment.",
+    "EPS/PNG companions, from PIXTA's official Vector and PNG files Guideline: EPS or PNG is never sold alone and must match a JPEG of the same file name; EPS must be Adobe Illustrator 8.0-CS2 compatible with fonts converted to outlines and no raster images; PNG must have alpha-channel transparency and be the same size as or larger than the JPG. StockLint does not enforce the companion-file, EPS-content or PNG-alpha rules.",
+    "Other rules StockLint cannot check: contributors must pass the Contributor Introduction Examination before uploading, model releases are required for identifiable people, and every submitted work is reviewed individually."
+  ],
+  "sources": [
+    {
+      "label": "PIXTA Photo and Illustration Guidelines (official): JPEG/PNG/EPS formats, combined height+width 1301-35000px, JPEG 50MB and PNG/EPS 30MB caps, RGB only",
+      "url": "https://www.pixtastock.com/blog/photo-and-illustration-guidelines",
+      "verified": "2026-12-23"
+    },
+    {
+      "label": "PIXTA Upload & Submit procedure, Photos and Illustrations (official): title required, 100 characters; keywords required, comma-separated; comment optional, 250 words; IPTC in JPEG",
+      "url": "https://www.pixtastock.com/blog/upload-submit-procedure-photos-and-illustrations-2/",
+      "verified": "2026-12-23"
+    },
+    {
+      "label": "PIXTA Vector and PNG files Guideline (official): EPS/PNG sold only with matching JPEG, EPS Illustrator 8.0-CS2 and under 30MB, PNG alpha transparency",
+      "url": "https://www.pixtastock.com/blog/illustration-guideline/",
+      "verified": "2026-12-23"
+    }
+  ]
+}
