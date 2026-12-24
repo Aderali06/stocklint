@@ -1,0 +1,77 @@
+{
+  "csv": {
+    "categoryField": null,
+    "filenameField": "Filename",
+    "filenameIncludesExtension": true,
+    "headers": [
+      "Filename",
+      "Title",
+      "Description",
+      "Keywords"
+    ],
+    "keywordsField": "Keywords",
+    "maxBytes": null,
+    "maxRows": null,
+    "optionalHeaders": [],
+    "titleField": "Title"
+  },
+  "files": {
+    "extensions": [
+      ".mov",
+      ".mxf",
+      ".mp4"
+    ],
+    "image": {
+      "maxMegapixels": null,
+      "maxSide": null,
+      "megapixelExtensions": [],
+      "minMegapixels": null,
+      "minShortestSide": null
+    },
+    "maxBytes": 21474836480,
+    "maxBytesByExtension": {}
+  },
+  "id": "artgrid",
+  "lastVerified": "2026-12-23",
+  "metadata": {
+    "categoryRequired": false,
+    "filenameMaxChars": null,
+    "keywordsMax": null,
+    "keywordsMin": null,
+    "keywordsWarnAt": null,
+    "titleMaxChars": null,
+    "titleMinWords": null,
+    "titleWarnChars": null
+  },
+  "name": "Artgrid",
+  "notes": [
+    "Scope: Artgrid / Artlist curated footage and animation catalog, verified 2026-12-23 against the official Artlist Filmmakers' Hub pages (filmmakershub.artlist.io). Photos, vector illustrations, audio tracks, and templates are out of scope for this footage profile.",
+    "Containers and formats: Technical Requirements specifies MOV and MXF for standard footage, and lists MP4 under conditional/special cases and vertical footage; RAW is preferred over ungraded MOV/MXF for accepted cameras. StockLint checks .mov, .mxf, and .mp4 extensions and does not inspect camera models, codecs, or alpha-channel settings.",
+    "Video specifications (Technical Requirements): accepted horizontal aspect ratios are 4:3, 16:9, 17:9, 2:1, and Cinemascope (2.35, 2.39, 2.40), with 9:16 and 1:1 for vertical/square stories; narrower than 4:3 and wider than 2.40 are not accepted. Accepted resolutions are 2K-12K with even dimensions (720p HD is not accepted; 1080p HD is conditional or for vertical 1080:1920 and square 1080:1080). Accepted codecs include ProRes 4444 XQ, ProRes 4444, ProRes 422 HQ, and DNxHR HQX 10-bit/12-bit (with ProRes 422, DNxHR HQ, H.264, and H.265 conditional or for vertical footage). Frame rates: 23.976, 24, 25, 29.97, and 30 fps. Data rate: 160-320 MB/s (100 MB/s minimum for vertical; fixed data rate recommended). Export graded clips in Rec.709, Gamma 2.4. Duration: 5-35 seconds per clip, single shot with no cuts, and strictly no audio. StockLint reports ffprobe streams when available but does not enforce Artgrid's resolution, codec, fps, color-space, duration, or no-audio rules.",
+    "File size limit: Technical Requirements specifies up to 20 GB per clip (\"should not exceed 20GB\" / \"up to 20 GB\"), enforced via files.maxBytes as 21474836480 bytes (binary 20 GiB convention). Note the official page writes GB without stating binary vs decimal units.",
+    "Story and content rules (What is an Artlist Story? & FAQ): footage is submitted via Backstage in cohesive stories (5-65 clips for footage, 3-65 clips for animation; up to ~40 clips preferred), matching graded and optional LOG/RAW files with required release forms. Submissions are non-exclusive, and AI-generated stories are temporarily on hold.",
+    "Metadata and CSV: Backstage collects clip camera info and story details directly in its web portal and publishes no official CSV template or numeric limits for titles, descriptions, or keyword counts. Therefore all numeric metadata limits (titleMaxChars, titleMinWords, keywordsMin, keywordsMax, filenameMaxChars) stay null and StockLint uses its standard Filename,Title,Description,Keywords CSV layout with generic checks only."
+  ],
+  "sources": [
+    {
+      "label": "Artlist Filmmakers' Hub: Technical Requirements (official): containers, codecs, 2K-12K resolutions, aspect ratios, frame rates, data rate, 5-35 sec duration, no audio, 20 GB clip size cap",
+      "url": "https://filmmakershub.artlist.io/hc/en-us/articles/12301792099473-Technical-Requirements",
+      "verified": "2026-12-23"
+    },
+    {
+      "label": "Artlist Filmmakers' Hub: Backstage: Story Submission (official): portal submission workflow, graded and LOG/RAW clips, camera info, story info, release files",
+      "url": "https://filmmakershub.artlist.io/hc/en-us/articles/15480379113873-Backstage-Story-Submission",
+      "verified": "2026-12-23"
+    },
+    {
+      "label": "Artlist Filmmakers' Hub: What is an Artlist Story? (official): story clip count ranges (5-65 footage, 3-65 animation) and 5-35 seconds duration",
+      "url": "https://filmmakershub.artlist.io/hc/en-us/articles/8647656259985-What-is-an-Artlist-Story",
+      "verified": "2026-12-23"
+    },
+    {
+      "label": "Artlist Filmmakers' Hub: FAQ (official): non-exclusive submissions, AI-generated stories on hold, release forms, curation process",
+      "url": "https://filmmakershub.artlist.io/hc/en-us/articles/8665849125137-FAQ",
+      "verified": "2026-12-23"
+    }
+  ]
+}

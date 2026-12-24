@@ -884,3 +884,58 @@ test("rawpixel invalid example batch fails with generic checks only", () => {
     assert.ok(!ids.includes(id), `unexpected ${id}`);
   }
 });
+
+test("Artgrid profile carries verified official specs and leaves unverified limits null", () => {
+  const p = loadProfile("artgrid");
+  assert.equal(p.id, "artgrid");
+  assert.equal(p.name, "Artgrid");
+  assert.deepEqual([...p.files.extensions].sort(), [".mov", ".mp4", ".mxf"]);
+  assert.equal(p.files.maxBytes, 20 * 1024 ** 3);
+  assert.deepEqual(p.files.maxBytesByExtension, {});
+  assert.deepEqual(p.csv.headers, ["Filename", "Title", "Description", "Keywords"]);
+  assert.equal(p.csv.filenameField, "Filename");
+  assert.equal(p.csv.titleField, "Title");
+  assert.equal(p.csv.keywordsField, "Keywords");
+  assert.equal(p.csv.categoryField, null);
+  assert.equal(p.metadata.categoryRequired, false);
+  for (const key of ["keywordsMin", "keywordsMax", "keywordsWarnAt", "titleMaxChars", "titleMinWords", "titleWarnChars", "filenameMaxChars"]) {
+    assert.equal(p.metadata[key], null, key);
+  }
+  assert.equal(p.files.image.minMegapixels, null);
+  assert.equal(p.files.image.maxMegapixels, null);
+  assert.equal(p.files.image.maxSide, null);
+  assert.equal(p.files.image.minShortestSide, null);
+  assert.equal(p.lastVerified, "2026-12-23");
+
+  assert.ok(p.sources.length >= 3);
+  assert.ok(p.sources.every((s) => s.url.startsWith("https://filmmakershub.artlist.io/") && s.label && s.verified === p.lastVerified));
+
+  const notes = p.notes.join("\n").toLowerCase();
+  for (const required of ["20 gb", "5-35 seconds", "no audio", "backstage", "2k-12k"]) {
+    assert.ok(notes.includes(required), `expected notes to mention ${required}`);
+  }
+});
+
+test("Artgrid valid example batch passes", () => {
+  const dir = join(root, "examples", "artgrid-valid");
+  const result = checkBatch({ dir, platform: "artgrid" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.ok(result.findings.every((f) => f.severity !== "error"), JSON.stringify(result.findings));
+  assert.equal(result.rowsChecked, 1);
+  assert.equal(result.filesChecked, 1);
+});
+
+test("Artgrid invalid example batch fails without inventing metadata numeric limits", () => {
+  const dir = join(root, "examples", "artgrid-invalid");
+  const result = checkBatch({ dir, platform: "artgrid" });
+  assert.equal(result.ok, false);
+  const ids = ruleIds(result);
+  for (const id of ["file-extension", "title-empty", "keywords-duplicate"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+  const extensionFiles = result.findings.filter((f) => f.ruleId === "file-extension").map((f) => f.file).sort();
+  assert.deepEqual(extensionFiles, ["skyline.jpg", "traffic.avi"]);
+  for (const id of ["image-megapixels", "keywords-too-few", "keywords-too-many", "title-too-long"]) {
+    assert.ok(!ids.includes(id), `unexpected unverified rule ${id}`);
+  }
+});
