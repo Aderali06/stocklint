@@ -12,7 +12,7 @@ Supported platform profiles (15): **123RF**, **Adobe Stock**, **Alamy**, **Depos
 
 > StockLint is unofficial and is not affiliated with Adobe, Shutterstock, Vecteezy, MiriCanvas, or Pond5. Passing StockLint does not guarantee acceptance. Platform rules change; every profile carries its sources and a last-verified date, and limits that could not be verified are left unset instead of invented.
 
-Bahasa Indonesia: [README.id.md](README.id.md) · Español: [README.es.md](README.es.md)
+Bahasa Indonesia: [README.id.md](README.id.md) · Español: [README.es.md](README.es.md) · Português (Brasil): [README.pt-BR.md](README.pt-BR.md)
 
 ## Install
 
