@@ -163,7 +163,10 @@ function rulesCommand(args) {
   if (profile) {
     console.log(`${profile.name} profile, last verified ${profile.lastVerified}`);
     console.log(`CSV headers: ${profile.csv.headers.join(",")}`);
-    console.log(`Title max: ${profile.metadata.titleMaxChars ?? "unverified"}  Keywords: ${profile.metadata.keywordsMin ?? "?"}-${profile.metadata.keywordsMax ?? "unverified"}`);
+    const titleCap = profile.metadata.titleMaxCharsExtensions
+      ? `${profile.metadata.titleMaxChars} (${profile.metadata.titleMaxCharsExtensions.join(", ")} only)`
+      : profile.metadata.titleMaxChars ?? "unverified";
+    console.log(`Title max: ${titleCap}  Keywords: ${profile.metadata.keywordsMin ?? "?"}-${profile.metadata.keywordsMax ?? "unverified"}`);
     for (const note of profile.notes || []) console.log(`note: ${note}`);
     for (const source of profile.sources || []) console.log(`source: ${source.label} ${source.url} (verified ${source.verified})`);
     console.log("");

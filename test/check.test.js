@@ -717,6 +717,7 @@ test("Motion Array profile carries the verified photo and footage limits", () =>
   assert.equal(p.csv.titleField, "Title");
   assert.equal(p.csv.keywordsField, "Keywords");
   assert.equal(p.metadata.titleMaxChars, 40);
+  assert.deepEqual(p.metadata.titleMaxCharsExtensions, [".mov", ".mp4"]);
   assert.equal(p.metadata.keywordsMax, 20);
   assert.equal(p.metadata.keywordsMin, null);
   assert.equal(p.files.image.minMegapixels, null);
@@ -745,22 +746,31 @@ test("Motion Array invalid example batch fails with verified checks", () => {
   }
 });
 
-test("Motion Array accepts 40-character titles and 20 tags and rejects one more", () => {
+test("Motion Array applies the 40-character title cap to footage only", () => {
   const tags20 = Array.from({ length: 20 }, (_, i) => `tag${i}`).join(",");
-  const tags21 = Array.from({ length: 21 }, (_, i) => `tag${i}`).join(",");
-  const okDir = batch({
+  const photoDir = batch({
     "photo.jpg": jpegFixture({ width: 4000, height: 3000 }),
-    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,${"x".repeat(40)},Short description,"${tags20}"\n`,
+    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,${"x".repeat(48)},Short description,"${tags20}"\n`,
   });
-  const okResult = checkBatch({ dir: okDir, platform: "motion-array" });
-  assert.equal(okResult.ok, true, JSON.stringify(okResult.findings));
+  const photoIds = ruleIds(checkBatch({ dir: photoDir, platform: "motion-array" }));
+  assert.ok(!photoIds.includes("title-too-long"), `unexpected title cap for photo: ${photoIds.join(",")}`);
+  const okDir = batch({
+    "clip.mp4": Buffer.alloc(0),
+    "metadata.csv": `Filename,Title,Description,Keywords\nclip.mp4,${"x".repeat(40)},Short description,"${tags20}"\n`,
+  });
+  const okIds = ruleIds(checkBatch({ dir: okDir, platform: "motion-array" }));
+  assert.ok(!okIds.includes("title-too-long"), `unexpected title cap at 40: ${okIds.join(",")}`);
   const badDir = batch({
-    "photo.jpg": jpegFixture({ width: 4000, height: 3000 }),
-    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,${"x".repeat(41)},Short description,"${tags21}"\n`,
+    "clip.mp4": Buffer.alloc(0),
+    "metadata.csv": `Filename,Title,Description,Keywords\nclip.mp4,${"x".repeat(41)},Short description,"${tags20}"\n`,
   });
   const badIds = ruleIds(checkBatch({ dir: badDir, platform: "motion-array" }));
   assert.ok(badIds.includes("title-too-long"));
-  assert.ok(badIds.includes("keywords-too-many"));
+  const tagsDir = batch({
+    "photo.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,Short title,Short description,"${tags20},tag20"\n`,
+  });
+  assert.ok(ruleIds(checkBatch({ dir: tagsDir, platform: "motion-array" })).includes("keywords-too-many"));
 });
 
 test("Envato Elements rejects non-JPG files and overlong titles", () => {
