@@ -245,3 +245,30 @@ writeFileSync(join(dreamstimeDir, "music-icon.png"), encodePng(1200, 1200, (x, y
 writeFileSync(join(dreamstimeDir, "metadata.csv"),
   "Filename,Image Name,Description,Category 1,Category 2,Category 3,keywords,Free,W-EL,P-EL,SR-EL,SR-Price,Editorial,MR doc Ids\n"
   + 'music-icon.png,Music note icon,"Flat music note icon on a light background, ready for a music category listing","151",,,"music,icon,note,song,audio,sound,flat,minimal",\n');
+
+// Motion Array valid batch: a 4000x3000 JPEG placeholder (meets the official
+// 3840px-in-either-dimension photo rule), a short title, and tags within the
+// official 20-tag maximum.
+const motionArrayValid = join(root, "examples", "motion-array", "valid");
+mkdirSync(motionArrayValid, { recursive: true });
+writeFileSync(join(motionArrayValid, "lake.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(motionArrayValid, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + 'lake.jpg,Calm Mountain Lake At Sunrise,Calm mountain lake with reflections in still water,"lake,sunrise,mountains,reflection,water,landscape,nature,morning,calm"\n');
+
+// Motion Array invalid batch: an overlong footage title (above 40 characters),
+// 21 tags (above the 20-tag maximum), and a WebM file outside the accepted
+// JPG/PNG photo and MOV/MP4 footage formats. The photo keeps a long title to
+// show that the footage-only cap does not apply to photos.
+const motionArrayInvalid = join(root, "examples", "motion-array", "invalid");
+mkdirSync(motionArrayInvalid, { recursive: true });
+writeFileSync(join(motionArrayInvalid, "story.jpg"), jpegFixture({ width: 4000, height: 3000 }));
+writeFileSync(join(motionArrayInvalid, "clip.mp4"), Buffer.from("mp4 placeholder"));
+writeFileSync(join(motionArrayInvalid, "clip.webm"), Buffer.from("webm placeholder"));
+writeFileSync(join(motionArrayInvalid, "metadata.csv"),
+  "Filename,Title,Description,Keywords\n"
+  + `story.jpg,This Motion Array Photo Title Is Deliberately Too Long,Short description,"${Array.from({ length: 21 }, (_, i) => `tag${i + 1}`).join(",")}"\n`
+  + 'clip.mp4,This Motion Array Footage Title Is Deliberately Too Long,Short description,"clip,format"\n'
+  + 'clip.webm,Unsupported Footage Format,Short description,"clip,format"\n');
+
+console.log("Examples written to examples/motion-array/valid and examples/motion-array/invalid (Motion Array).");

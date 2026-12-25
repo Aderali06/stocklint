@@ -1,0 +1,72 @@
+{
+  "csv": {
+    "categoryField": null,
+    "filenameField": "Filename",
+    "filenameIncludesExtension": true,
+    "headers": ["Filename", "Title", "Description", "Keywords"],
+    "keywordsField": "Keywords",
+    "maxBytes": null,
+    "maxRows": null,
+    "optionalHeaders": [],
+    "titleField": "Title"
+  },
+  "files": {
+    "extensions": [".jpg", ".jpeg", ".png", ".mov", ".mp4"],
+    "image": {
+      "maxMegapixels": null,
+      "maxSide": null,
+      "megapixelExtensions": [".jpg", ".jpeg", ".png"],
+      "minMegapixels": null,
+      "minShortestSide": null
+    },
+    "maxBytes": null,
+    "maxBytesByExtension": {}
+  },
+  "id": "motion-array",
+  "lastVerified": "2026-12-24",
+  "metadata": {
+    "categoryRequired": false,
+    "filenameMaxChars": null,
+    "keywordsMax": 20,
+    "keywordsMin": null,
+    "keywordsWarnAt": null,
+    "titleMaxChars": 40,
+    "titleMaxCharsExtensions": [".mov", ".mp4"],
+    "titleMinWords": null
+  },
+  "name": "Motion Array",
+  "notes": [
+    "Official upload rules accept stock photos as JPG or PNG; PNG files should have transparent backgrounds and otherwise JPG is preferred. Photos must be at least 3840 pixels in either width or height. StockLint's profile cannot express a minimum longest side, so that dimension rule is recorded here and not enforced.",
+    "Official footage rules accept MOV or MP4 only, with a minimum of 1920x1080, no audio, and one clip per submission. StockLint enforces the extension list and reports video metadata, but does not enforce video resolution or the audio prohibition.",
+    "Motion Array caps footage titles at 40 characters and allows up to 20 tags for footage and photos. The official pages do not publish a separate photo title limit or a batch CSV template; StockLint enforces the 40-character title cap for footage only, the 20-tag maximum, and uses Filename, Title, Description, Keywords for preflight metadata. The photo title limit is unverified and not enforced.",
+    "Official graphics rules (40-character titles, 25-word descriptions, icon packs of 5 to 30, 3 GB zipped packages) describe graphics submissions and are not part of this image and footage profile.",
+    "Motion Array does not accept AI-generated images, requires releases for identifiable people and protected property, and allows Editorial classification when a release is not available."
+  ],
+  "sources": [
+    {
+      "label": "Motion Array upload rules: stock photos (JPG/PNG, 3840px in either dimension, no AI), footage (MOV/MP4, 1920x1080, no audio), and graphics (official Motion Array Artist Hub)",
+      "url": "https://www.motionartistshub.com/helpcenter/motion-array-upload-rules",
+      "verified": "2026-12-24"
+    },
+    {
+      "label": "Motion Array footage submission best practices: titles limited to 40 characters, up to 20 tag slots, accepted resolutions and codecs (official Motion Array Artist Hub)",
+      "url": "https://www.motionartistshub.com/footage/best-practices-when-creating-footage-submissions",
+      "verified": "2026-12-24"
+    },
+    {
+      "label": "Motion Array photos tagging tips: up to 20 tags and lowercase tags without special characters (official Motion Array Artist Hub)",
+      "url": "https://www.motionartistshub.com/photos/get-your-submissions-noticed---10-tips-for-tags",
+      "verified": "2026-12-24"
+    },
+    {
+      "label": "Motion Array footage tagging tips: up to 20 tags and lowercase tags without special characters (official Motion Array Artist Hub)",
+      "url": "https://www.motionartistshub.com/footage/get-your-visual-submissions-noticed---10-tips-for-tags!",
+      "verified": "2026-12-24"
+    },
+    {
+      "label": "Motion Array photo curation guidelines: model and property releases, editorial use, brands and protected work (official Motion Array Artist Hub)",
+      "url": "https://www.motionartistshub.com/photos/6-curation-guidelines-for-your-photos-uploads",
+      "verified": "2026-12-24"
+    }
+  ]
+}

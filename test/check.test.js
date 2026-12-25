@@ -707,6 +707,72 @@ test("Envato Elements rejects images below 4 and above 80 megapixels", () => {
   assert.ok(ruleIds(checkBatch({ dir: large, platform: "envato-elements" })).includes("image-megapixels"));
 });
 
+test("Motion Array profile carries the verified photo and footage limits", () => {
+  const p = loadProfile("motion-array");
+  assert.equal(p.id, "motion-array");
+  assert.equal(p.name, "Motion Array");
+  assert.deepEqual([...p.files.extensions].sort(), [".jpeg", ".jpg", ".mov", ".mp4", ".png"]);
+  assert.deepEqual(p.csv.headers, ["Filename", "Title", "Description", "Keywords"]);
+  assert.equal(p.csv.filenameField, "Filename");
+  assert.equal(p.csv.titleField, "Title");
+  assert.equal(p.csv.keywordsField, "Keywords");
+  assert.equal(p.metadata.titleMaxChars, 40);
+  assert.deepEqual(p.metadata.titleMaxCharsExtensions, [".mov", ".mp4"]);
+  assert.equal(p.metadata.keywordsMax, 20);
+  assert.equal(p.metadata.keywordsMin, null);
+  assert.equal(p.files.image.minMegapixels, null);
+  assert.equal(p.files.image.maxMegapixels, null);
+  assert.equal(p.lastVerified, "2026-12-24");
+  assert.ok(p.sources.some((s) => s.url === "https://www.motionartistshub.com/helpcenter/motion-array-upload-rules" && s.verified === p.lastVerified));
+  assert.ok(p.sources.some((s) => s.url === "https://www.motionartistshub.com/footage/best-practices-when-creating-footage-submissions" && s.verified === p.lastVerified));
+  assert.ok(p.sources.some((s) => s.url === "https://www.motionartistshub.com/photos/get-your-submissions-noticed---10-tips-for-tags" && s.verified === p.lastVerified));
+  assert.ok(p.sources.every((s) => s.url.startsWith("https://") && s.label && s.verified));
+  assert.match(p.notes.join("\n"), /3840/);
+  assert.match(p.notes.join("\n"), /20 tags/);
+});
+
+test("Motion Array valid example batch passes", () => {
+  const result = checkBatch({ dir: join(root, "examples", "motion-array", "valid"), platform: "motion-array" });
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+  assert.equal(result.findings.length, 0, JSON.stringify(result.findings));
+});
+
+test("Motion Array invalid example batch fails with verified checks", () => {
+  const result = checkBatch({ dir: join(root, "examples", "motion-array", "invalid"), platform: "motion-array" });
+  assert.equal(result.ok, false);
+  const ids = ruleIds(result);
+  for (const id of ["title-too-long", "keywords-too-many", "file-extension"]) {
+    assert.ok(ids.includes(id), `expected ${id} in ${ids.join(",")}`);
+  }
+});
+
+test("Motion Array applies the 40-character title cap to footage only", () => {
+  const tags20 = Array.from({ length: 20 }, (_, i) => `tag${i}`).join(",");
+  const photoDir = batch({
+    "photo.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,${"x".repeat(48)},Short description,"${tags20}"\n`,
+  });
+  const photoIds = ruleIds(checkBatch({ dir: photoDir, platform: "motion-array" }));
+  assert.ok(!photoIds.includes("title-too-long"), `unexpected title cap for photo: ${photoIds.join(",")}`);
+  const okDir = batch({
+    "clip.mp4": Buffer.alloc(0),
+    "metadata.csv": `Filename,Title,Description,Keywords\nclip.mp4,${"x".repeat(40)},Short description,"${tags20}"\n`,
+  });
+  const okIds = ruleIds(checkBatch({ dir: okDir, platform: "motion-array" }));
+  assert.ok(!okIds.includes("title-too-long"), `unexpected title cap at 40: ${okIds.join(",")}`);
+  const badDir = batch({
+    "clip.mp4": Buffer.alloc(0),
+    "metadata.csv": `Filename,Title,Description,Keywords\nclip.mp4,${"x".repeat(41)},Short description,"${tags20}"\n`,
+  });
+  const badIds = ruleIds(checkBatch({ dir: badDir, platform: "motion-array" }));
+  assert.ok(badIds.includes("title-too-long"));
+  const tagsDir = batch({
+    "photo.jpg": jpegFixture({ width: 4000, height: 3000 }),
+    "metadata.csv": `Filename,Title,Description,Keywords\nphoto.jpg,Short title,Short description,"${tags20},tag20"\n`,
+  });
+  assert.ok(ruleIds(checkBatch({ dir: tagsDir, platform: "motion-array" })).includes("keywords-too-many"));
+});
+
 test("Envato Elements rejects non-JPG files and overlong titles", () => {
   const dir = batch({
     "photo.png": encodePng(3000, 2000, () => [0, 0, 0, 255]),

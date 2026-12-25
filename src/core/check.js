@@ -165,7 +165,7 @@ function checkCsv(csvFile, profile, assetByKey, add) {
       add("filename-spaces", "warning", name, "Filename contains spaces.", name,
         "Rename with hyphens or underscores and update the CSV row.");
     }
-    checkTitle(record, profile, label, add);
+    checkTitle(record, profile, asset, label, add);
     checkKeywords(record, profile, label, add);
     if (profile.metadata.categoryRequired && profile.csv.categoryField) {
       const category = record[profile.csv.categoryField] || "";
@@ -187,7 +187,7 @@ function checkCsv(csvFile, profile, assetByKey, add) {
   return records;
 }
 
-function checkTitle(record, profile, label, add) {
+function checkTitle(record, profile, asset, label, add) {
   const title = (record[profile.csv.titleField] || "").trim();
   if (!title) {
     add("title-empty", "error", label, `${profile.csv.titleField} is empty.`, null,
@@ -195,7 +195,9 @@ function checkTitle(record, profile, label, add) {
     return;
   }
   const chars = [...title].length;
-  if (profile.metadata.titleMaxChars && chars > profile.metadata.titleMaxChars) {
+  const titleCapApplies = !profile.metadata.titleMaxCharsExtensions
+    || (asset && profile.metadata.titleMaxCharsExtensions.includes(asset.ext));
+  if (titleCapApplies && profile.metadata.titleMaxChars && chars > profile.metadata.titleMaxChars) {
     add("title-too-long", "error", label,
       `${profile.csv.titleField} is ${chars} characters; the limit is ${profile.metadata.titleMaxChars}.`,
       chars, "Shorten the title. StockLint never truncates text for you.");
