@@ -8,7 +8,7 @@ Preflight checker for microstock submissions. Like ESLint, but for stock contrib
 
 StockLint checks a batch folder and its metadata CSV **before** you upload, and reports the problems that usually cost a rejection: wrong CSV headers, missing or extra files, overlong titles, keyword count and duplicates, empty categories, wrong extensions, oversized files, image dimensions and megapixels, transparent PNG padding, exact duplicate files, EXIF GPS leftovers, basic video metadata, and clip duration where a platform publishes a limit.
 
-Supported platform profiles (15): **123RF**, **Adobe Stock**, **Alamy**, **Depositphotos**, **Dreamstime**, **Envato Elements**, **Freepik**, **iStock**, **MiriCanvas**, **Pond5**, **Shutterstock**, **Storyblocks**, **Vecteezy**, **VectorStock**, and **Wirestock**.
+Supported platform profiles (18): **123RF**, **Adobe Stock**, **Alamy**, **Artgrid**, **Depositphotos**, **Dreamstime**, **Envato Elements**, **Freepik**, **iStock**, **MiriCanvas**, **Motion Array**, **Pond5**, **RawPixel**, **Shutterstock**, **Storyblocks**, **Vecteezy**, **VectorStock**, and **Wirestock**.
 
 > StockLint is unofficial and is not affiliated with Adobe, Shutterstock, Vecteezy, MiriCanvas, or Pond5. Passing StockLint does not guarantee acceptance. Platform rules change; every profile carries its sources and a last-verified date, and limits that could not be verified are left unset instead of invented.
 
