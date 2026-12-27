@@ -41,7 +41,11 @@
       "minShortestSide": null
     },
     "maxBytes": null,
-    "maxBytesByExtension": {}
+    "maxBytesByExtension": {},
+    "video": {
+      "maxSeconds": 300,
+      "minSeconds": null
+    }
   },
   "id": "storyblocks",
   "lastVerified": "2026-12-14",
@@ -60,7 +64,7 @@
     "Scope: Storyblocks contributor footage and animations (video). Photos and vector art are not part of the contributor video submission requirements, so JPEG, PNG, EPS and SVG are not in the profile. Audio tracks and After Effects or Premiere templates have their own requirements pages and are out of scope for this profile.",
     "Formats, verified 2026-12-14 against Storyblocks' \"What are the submission requirements for video and animations?\" (updated January 9, 2026): HD footage \"must be submitted as an MOV file\"; 4K \"may be submitted as an MOV, MP4, or raw R3D file\" (R3D may come zipped with its RMD sidecar, which is why `.zip` is accepted); 8K is MP4 (H.264 or HEVC) only. StockLint accepts .mov, .mp4, .r3d and .zip but cannot tell an HD MP4 (not accepted) from a 4K or 8K MP4 (accepted), so it does not reject HD MP4 files.",
     "Accepted resolutions are a fixed list: 1280x720, 1920x1080, 720x1280, 1080x1920 (HD), 3840x2160, 4096x2160, 4096x2304, 2160x3840, 2160x4096, 2304x4096 (4K) and 7680x4320 (8K). Accepted frame rates: 23.98, 24, 25, 29.97, 30, 48, 50, 59.94, 60. Codecs: Photo-JPEG (quality 75 to 90), MJPEG, Motion JPEG A/B, Apple ProRes 422/4444, DNxHD and H.264 (minimum bitrate of 50,000 kbps); files with alpha channels must use the Animation or PNG codec. Visibly interlaced footage is not accepted. StockLint's video check only reports what ffprobe reads (and warns below its generic 1 Mbps floor); it does not enforce this resolution list, the frame rates, the codecs or the 50 Mbps H.264 floor.",
-    "Duration: footage is at most 3 minutes and animations at most 5 minutes; 360 footage runs 30 seconds to 5 minutes. File size depends on resolution: HD at most 4 GB, 4K at most 6 GB, 360 footage at most 25 GB. Because the cap depends on resolution and content type, files.maxBytes is null and size is not enforced.",
+    "Duration: footage is at most 3 minutes and animations at most 5 minutes; 360 footage runs 30 seconds to 5 minutes. File size depends on resolution: HD at most 4 GB, 4K at most 6 GB, 360 footage at most 25 GB. Because the cap depends on resolution and content type, files.maxBytes is null and size is not enforced. StockLint cannot tell footage from an animation, so it warns only above the 5 minute outer limit (files.video.maxSeconds 300, re-checked 2026-12-26); a footage clip between 3 and 5 minutes is not flagged.",
     "Vertical video (\"Vertical video submission FAQs\", October 31, 2025): only vertical footage is accepted, at 720x1280, 1080x1920, 2160x3840, 2160x4096 or 2304x4096; vertical motion backgrounds and templates are auto-rejected, vertical content must not be uploaded sideways, and 16:9 footage cropped to vertical is discouraged as a near-duplicate.",
     "Audio: \"In most cases, content containing audio will not be accepted\", except clean diegetic sound with no copyrighted voices or music. StockLint reports the audio stream ffprobe finds but does not reject it.",
     "Metadata (\"What are the metadata submission requirements?\"): titles have a minimum length of 16 characters and a maximum of 140 (65 is the target), should read like a sentence, must be unique per file, and must not match the filename; keywords need a minimum of 6 and a maximum of 100 (15 to 30 recommended). StockLint enforces the 140-character title cap and the 6 to 100 keyword range. It does not enforce the 16-character title minimum (profiles have a word minimum, not a character minimum), title uniqueness, or the filename-versus-title rule; its generic title-keyword-list warning covers the \"sentence, not a list\" guidance.",
