@@ -400,7 +400,7 @@ function checkFiles(assets, profile, add) {
       }
     }
     if (VIDEO_EXTS.has(asset.ext)) {
-      const result = checkVideo(asset, add);
+      const result = checkVideo(asset, profile, add);
       if (result === "ffprobe-missing" && !ffprobeWarned) {
         ffprobeWarned = true;
         add("ffprobe-missing", "warning", asset.name,
@@ -501,7 +501,7 @@ function checkImage(asset, buf, profile, add) {
   }
 }
 
-function checkVideo(asset, add) {
+function checkVideo(asset, profile, add) {
   let out;
   try {
     out = execFileSync("ffprobe", [
@@ -536,7 +536,24 @@ function checkVideo(asset, add) {
       `Video bitrate is ${(bitrate / 1e6).toFixed(2)} Mbps, below the 1 Mbps floor.`,
       Number((bitrate / 1e6).toFixed(2)), "Re-export at a higher bitrate.");
   }
+  checkVideoDuration(asset, duration, profile.files.video, add);
   return "ok";
+}
+
+export function checkVideoDuration(asset, duration, range, add) {
+  // Only profiles with an officially verified range set these; a missing duration is skipped.
+  if (!range || !(duration > 0)) return;
+  const seconds = Number(duration.toFixed(2));
+  if (range.minSeconds != null && duration < range.minSeconds) {
+    add("video-too-short", "warning", asset.name,
+      `Clip is ${seconds}s; the platform minimum is ${range.minSeconds}s.`, seconds,
+      "Use a longer take or extend the clip before uploading.");
+  }
+  if (range.maxSeconds != null && duration > range.maxSeconds) {
+    add("video-too-long", "warning", asset.name,
+      `Clip is ${seconds}s; the platform maximum is ${range.maxSeconds}s.`, seconds,
+      "Trim the clip or split it into shorter clips.");
+  }
 }
 
 function parseFps(value) {

@@ -46,6 +46,8 @@ Every finding has a rule id, severity, file, message, measured value, and fix hi
 | `video-unreadable` | warning | ffprobe could not read this video file. |
 | `video-no-stream` | error | File has no video stream. |
 | `video-bitrate-low` | warning | Video bitrate is below 1 Mbps, a common rejection and quality floor. |
+| `video-too-short` | warning | Clip is shorter than the profile's verified minimum duration (`files.video.minSeconds`). |
+| `video-too-long` | warning | Clip is longer than the profile's verified maximum duration (`files.video.maxSeconds`). |
 | `ffprobe-missing` | warning | ffprobe is not available, so video checks were skipped. |
 
 Run `stocklint rules --platform <id>` to see a profile with its limits, notes, and sources.
