@@ -4,6 +4,21 @@ All notable changes to StockLint are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- RawPixel profile (#67, thanks @flaviomartil).
+- Artgrid profile (#72, thanks @Aaryanvyas).
+- Motion Array profile (#74, thanks @Beehtrix).
+- Portuguese (pt-BR) README (#73, thanks @Denny4K).
+- Video duration range warning: warn when a clip is outside the profile's duration range (#75, thanks @andrewcb22).
+- Example batches and docs updates (#65 @Brilliancoder, #66/#69 @Aaryanvyas, #68 @andrewcb22).
+
+Eighteen platforms supported: 123RF, Adobe Stock, Alamy, Artgrid, Depositphotos,
+Dreamstime, Envato Elements, Freepik, iStock, MiriCanvas, Motion Array, Pond5,
+RawPixel, Shutterstock, Storyblocks, Vecteezy, VectorStock, and Wirestock.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added
