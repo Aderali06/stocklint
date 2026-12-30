@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { HTML_REPORT_FILENAME, checkBatch } from "./core/check.js";
 import { listProfiles, loadProfile } from "./core/profiles.js";
 import { RULES } from "./core/rules.js";
+import { watchBatch } from "./core/watch.js";
 import { runMcpServer } from "./mcp/server.js";
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
@@ -12,7 +13,7 @@ const HELP = `stocklint ${pkg.version}
 Preflight checker for microstock submissions.
 
 Usage:
-  stocklint check <folder> --platform <id> [--csv <file>] [--format text|json|html] [--recursive]
+  stocklint check <folder> --platform <id> [--csv <file>] [--format text|json|html] [--recursive] [--watch]
   stocklint platforms [--format text|json]
   stocklint rules [--platform <id>] [--format text|json]
   stocklint mcp
@@ -36,7 +37,7 @@ export async function main(argv) {
     if (command === "platforms") return platformsCommand(rest);
     if (command === "rules") return rulesCommand(rest);
     if (command === "mcp") { await runMcpServer(); return 0; }
-    if (command === "check") return checkCommand(rest);
+    if (command === "check") return await checkCommand(rest);
     console.error(`Unknown command: ${command}\n\n${HELP}`);
     return 2;
   } catch (err) {
@@ -53,7 +54,7 @@ function parseFlags(args, allowed) {
     if (arg.startsWith("--")) {
       const name = arg.slice(2);
       if (!allowed.includes(name)) throw new Error(`Unknown flag --${name}`);
-      if (name === "recursive") flags.recursive = true;
+      if (name === "recursive" || name === "watch") flags[name] = true;
       else { flags[name] = args[i + 1]; i += 1; if (flags[name] === undefined) throw new Error(`Flag --${name} needs a value`); }
     } else positional.push(arg);
   }
@@ -61,13 +62,20 @@ function parseFlags(args, allowed) {
 }
 
 function checkCommand(args) {
-  const { positional, flags } = parseFlags(args, ["platform", "csv", "format", "recursive"]);
+  const { positional, flags } = parseFlags(args, ["platform", "csv", "format", "recursive", "watch"]);
   const dir = positional[0];
   if (!dir) throw new Error("check needs a folder: stocklint check <folder> --platform <id>");
   if (!flags.platform) throw new Error("check needs --platform <id>");
   const format = flags.format || "text";
   if (!["text", "json", "html"].includes(format)) throw new Error("--format must be text, json or html");
-  const result = checkBatch({ dir, platform: flags.platform, csvPath: flags.csv || null, recursive: Boolean(flags.recursive) });
+  const options = { dir, platform: flags.platform, csvPath: flags.csv || null, recursive: Boolean(flags.recursive) };
+  if (flags.watch) return watchCommand(options, format);
+  return runCheck(options, format);
+}
+
+function runCheck(options, format) {
+  const { dir } = options;
+  const result = checkBatch(options);
   if (format === "json") console.log(JSON.stringify(result, null, 2));
   else if (format === "html") {
     const file = join(dir, HTML_REPORT_FILENAME);
@@ -80,6 +88,34 @@ function checkCommand(args) {
     console.log(`Wrote ${file}`);
   } else console.log(formatText(result));
   return result.ok ? 0 : 1;
+}
+
+// Re-runs the check whenever the batch changes, until Ctrl+C. Resolves with
+// the exit code of the last run, so scripts still see whether it was clean.
+function watchCommand(options, format) {
+  const status = (message) => { if (format === "text") console.log(message); else console.error(message); };
+  let code = runCheck(options, format);
+  return new Promise((resolveExit) => {
+    let stop = null;
+    const finish = (exitCode) => {
+      if (stop) stop();
+      process.off("SIGINT", onSigint);
+      resolveExit(exitCode);
+    };
+    const onSigint = () => finish(code);
+    stop = watchBatch({
+      dir: options.dir,
+      recursive: options.recursive,
+      csvPath: options.csvPath,
+      onChange: () => {
+        status(`\n[${new Date().toLocaleTimeString()}] Change detected, checking again.\n`);
+        try { code = runCheck(options, format); } catch (err) { console.error(`stocklint: ${err.message}`); code = 2; }
+      },
+      onError: (err) => { console.error(`stocklint: ${err.message}`); finish(2); },
+    });
+    process.on("SIGINT", onSigint);
+    status(`\nWatching ${options.dir} for changes. Press Ctrl+C to stop.`);
+  });
 }
 
 export function formatText(result) {

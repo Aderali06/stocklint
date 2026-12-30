@@ -51,6 +51,9 @@ node bin/stocklint.js check ./batch --platform shutterstock --format json
 # A single self-contained report.html, for a client or a CI artifact
 node bin/stocklint.js check ./batch --platform adobe-stock --format html
 
+# Keep checking while you edit: re-runs whenever the folder or the CSV changes
+node bin/stocklint.js check ./batch --platform adobe-stock --watch
+
 # List platform profiles and rules
 node bin/stocklint.js platforms
 node bin/stocklint.js rules --platform vecteezy
@@ -59,6 +62,8 @@ node bin/stocklint.js rules --platform vecteezy
 If `--csv` is omitted, StockLint looks for `metadata.csv` in the folder, or the only CSV file present.
 
 `--format html` writes `report.html` into the batch folder. It carries no script and no external asset, so it opens offline and can be attached to a delivery note.
+
+`--watch` runs the check once, then again each time a file in the folder (or the `--csv` file) is added, changed or removed, until Ctrl+C. Changes are debounced, so saving a CSV and several assets together gives one re-run, and writing `report.html` never triggers one. With `--recursive` it needs Node.js 20 or newer on Linux. On exit it returns the code of the last run.
 
 Exit codes: `0` no errors, `1` errors found, `2` usage error.
 
